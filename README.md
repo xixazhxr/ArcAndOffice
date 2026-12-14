@@ -105,15 +105,18 @@ New migrations are applied automatically at the next app start.
 
 ## App icon
 
-The logo is a quotation sheet with a gold RM coin. The files are:
-- `src/QuotationCalculationGenerator/Assets/app.ico`: the multi-size icon embedded in the `.exe`
+The logo ("Aurora") is a white receipt with a torn edge and a gradient total bar, on an indigo → violet → pink tile. The files are:
+- `src/QuotationCalculationGenerator/Assets/app.ico`: the multi-size icon embedded in the `.exe` (16–256 px, each size drawn natively)
 - `Assets/logo.png`: the 256 px image used in the title bar
 
 Both files are drawn in code by `tools/make-icon.ps1`. Edit the colours or shapes there, then run it again to regenerate them:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1
+powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1                    # Aurora (current)
+powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1 -Style Monogram    # other designs: Monogram, Fintech, Classic
 ```
+
+The script also writes a preview of every size on light and dark backgrounds to `%TEMP%\qcg-icon-preview-<Style>.png`.
 
 ## PDF fonts
 
