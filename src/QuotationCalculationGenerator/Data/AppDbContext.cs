@@ -70,6 +70,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.CompanyName).IsRequired().HasMaxLength(200);
             e.Property(x => x.CurrencySymbol).HasMaxLength(10);
             e.Property(x => x.QuotationPrefix).HasMaxLength(10);
+            e.Property(x => x.TaxLabel).HasMaxLength(20);
         });
 
         modelBuilder.Entity<TermsTemplate>(e =>

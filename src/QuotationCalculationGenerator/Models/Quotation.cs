@@ -34,9 +34,13 @@ public class Quotation
     // Pricing inputs
     public DiscountType DiscountType { get; set; } = DiscountType.Percentage;
     public decimal DiscountValue { get; set; }
+    /// <summary>Default tax rate (%) for new lines. The tax itself is calculated per line (see <see cref="QuotationItem.TaxRate"/>).</summary>
     public decimal TaxRate { get; set; }
     public decimal ShippingFee { get; set; }
     public decimal OtherFees { get; set; }
+
+    /// <summary>Tax rate (%) charged on shipping and other fees; 0 when they are not taxable.</summary>
+    public decimal ChargesTaxRate { get; set; }
 
     // Calculated totals (persisted for reporting / dashboard)
     public decimal Subtotal { get; set; }

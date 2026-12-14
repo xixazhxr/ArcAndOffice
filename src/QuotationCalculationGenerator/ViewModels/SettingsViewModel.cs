@@ -32,6 +32,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     // Defaults
     [ObservableProperty] private decimal _defaultTaxRate;
+    [ObservableProperty] private string _taxLabel = CompanySettings.DefaultTaxLabel;
     [ObservableProperty] private string _currencySymbol = CompanySettings.DefaultCurrencySymbol;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NumberPreview))] private string _quotationPrefix = "QT";
     [ObservableProperty] private int _defaultValidityDays = 30;
@@ -69,6 +70,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         TaxId = s.TaxId;
         BankAccountDetails = s.BankAccountDetails;
         DefaultTaxRate = s.DefaultTaxRate;
+        TaxLabel = s.TaxLabel;
         CurrencySymbol = s.CurrencySymbol;
         QuotationPrefix = s.QuotationPrefix;
         DefaultValidityDays = s.DefaultValidityDays;
@@ -110,6 +112,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             TaxId = TaxId,
             BankAccountDetails = BankAccountDetails,
             DefaultTaxRate = DefaultTaxRate,
+            TaxLabel = string.IsNullOrWhiteSpace(TaxLabel) ? CompanySettings.DefaultTaxLabel : TaxLabel.Trim(),
             CurrencySymbol = string.IsNullOrWhiteSpace(CurrencySymbol) ? CompanySettings.DefaultCurrencySymbol : CurrencySymbol.Trim(),
             QuotationPrefix = QuotationPrefix.Trim().ToUpperInvariant(),
             DefaultValidityDays = DefaultValidityDays,

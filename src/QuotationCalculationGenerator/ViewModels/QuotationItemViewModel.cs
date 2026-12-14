@@ -11,7 +11,7 @@ public partial class QuotationItemViewModel : ObservableObject
     private static readonly HashSet<string> TrackedProperties = new()
     {
         nameof(ItemName), nameof(Description), nameof(Quantity), nameof(Unit),
-        nameof(UnitPrice), nameof(DiscountType), nameof(DiscountValue)
+        nameof(UnitPrice), nameof(DiscountType), nameof(DiscountValue), nameof(TaxRate)
     };
 
     private readonly ICalculationService _calc;
@@ -42,6 +42,9 @@ public partial class QuotationItemViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(LineTotal))]
     private decimal _discountValue;
 
+    /// <summary>Tax rate (%) for this line.</summary>
+    [ObservableProperty] private decimal _taxRate;
+
     public decimal GrossAmount => Math.Round(Quantity * UnitPrice, 2, MidpointRounding.AwayFromZero);
 
     public decimal LineTotal => _calc.CalculateLineTotal(Quantity, UnitPrice, DiscountType, DiscountValue);
@@ -64,6 +67,7 @@ public partial class QuotationItemViewModel : ObservableObject
         vm.UnitPrice = item.UnitPrice;
         vm.DiscountType = item.DiscountType;
         vm.DiscountValue = item.DiscountValue;
+        vm.TaxRate = item.TaxRate;
         vm._suppressNotify = false;
         return vm;
     }
@@ -76,6 +80,7 @@ public partial class QuotationItemViewModel : ObservableObject
             Description = item.Description,
             Unit = item.Unit,
             UnitPrice = item.UnitPrice,
+            TaxRate = item.TaxRate,
             Quantity = 1
         }, calc, onChanged);
 
@@ -92,6 +97,7 @@ public partial class QuotationItemViewModel : ObservableObject
         UnitPrice = UnitPrice,
         DiscountType = DiscountType,
         DiscountValue = DiscountValue,
+        TaxRate = TaxRate,
         LineTotal = LineTotal
     };
 }

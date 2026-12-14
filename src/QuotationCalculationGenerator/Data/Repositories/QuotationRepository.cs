@@ -89,6 +89,7 @@ public partial class QuotationRepository : IQuotationRepository
             UnitPrice = i.UnitPrice,
             DiscountType = i.DiscountType,
             DiscountValue = i.DiscountValue,
+            TaxRate = i.TaxRate,
             LineTotal = i.LineTotal
         }).ToList();
 

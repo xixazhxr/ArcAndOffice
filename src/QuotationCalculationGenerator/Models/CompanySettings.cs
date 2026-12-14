@@ -15,7 +15,14 @@ public class CompanySettings
     public string? Website { get; set; }
     public string? TaxId { get; set; }
     public string? BankAccountDetails { get; set; }
-    public decimal DefaultTaxRate { get; set; } = 10m;
+    public decimal DefaultTaxRate { get; set; } = 8m;
+
+    /// <summary>Name of the tax printed on documents, e.g. "SST".</summary>
+    public string TaxLabel { get; set; } = DefaultTaxLabel;
+    public const string DefaultTaxLabel = "SST";
+
+    /// <summary>The tax name to print: <see cref="TaxLabel"/>, or "Tax" when it is blank.</summary>
+    public string GetTaxLabel() => string.IsNullOrWhiteSpace(TaxLabel) ? "Tax" : TaxLabel.Trim();
     public string CurrencySymbol { get; set; } = DefaultCurrencySymbol;
     public string QuotationPrefix { get; set; } = "QT";
     public int DefaultValidityDays { get; set; } = 30;

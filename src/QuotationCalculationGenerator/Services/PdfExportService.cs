@@ -51,12 +51,15 @@ internal sealed class QuotationDocument : IDocument
 
     private readonly Quotation _q;
     private readonly CompanySettings _c;
+    private readonly QuotationTotals _totals;
     private readonly CultureInfo _culture = CultureInfo.CurrentCulture;
 
     public QuotationDocument(Quotation quotation, CompanySettings company)
     {
         _q = quotation;
         _c = company;
+        // Recalculated from the line data so the PDF can show tax per rate.
+        _totals = new CalculationService().CalculateTotals(quotation);
     }
 
     public DocumentMetadata GetMetadata() => new()
@@ -204,6 +207,7 @@ internal sealed class QuotationDocument : IDocument
     private void ComposeItemsTable(IContainer container)
     {
         var hasDiscounts = _q.Items.Any(i => i.DiscountValue > 0);
+        var hasTax = _q.Items.Any(i => i.TaxRate > 0);
 
         container.Table(table =>
         {
@@ -215,6 +219,7 @@ internal sealed class QuotationDocument : IDocument
                 cd.RelativeColumn(1.1f);    // unit
                 cd.RelativeColumn(1.6f);    // unit price
                 if (hasDiscounts) cd.RelativeColumn(1.3f); // discount
+                if (hasTax) cd.RelativeColumn(1f);         // tax %
                 cd.RelativeColumn(1.8f);    // total
             });
 
@@ -227,6 +232,7 @@ internal sealed class QuotationDocument : IDocument
                 h.Cell().Element(Head).Text("Unit").FontColor(Colors.White).Bold();
                 h.Cell().Element(Head).AlignRight().Text("Unit Price").FontColor(Colors.White).Bold();
                 if (hasDiscounts) h.Cell().Element(Head).AlignRight().Text("Discount").FontColor(Colors.White).Bold();
+                if (hasTax) h.Cell().Element(Head).AlignRight().Text($"{_c.GetTaxLabel()} %").FontColor(Colors.White).Bold();
                 h.Cell().Element(Head).AlignRight().Text("Amount").FontColor(Colors.White).Bold();
             });
 
@@ -252,6 +258,8 @@ internal sealed class QuotationDocument : IDocument
                         : item.DiscountType == DiscountType.Percentage ? $"{Num(item.DiscountValue)}%" : Money(item.DiscountValue);
                     table.Cell().Element(Cell).AlignRight().Text(disc);
                 }
+                if (hasTax)
+                    table.Cell().Element(Cell).AlignRight().Text(item.TaxRate > 0 ? $"{Num(item.TaxRate)}%" : "-");
                 table.Cell().Element(Cell).AlignRight().Text(Money(item.LineTotal)).SemiBold();
                 index++;
             }
@@ -260,7 +268,7 @@ internal sealed class QuotationDocument : IDocument
 
     private void ComposeTotals(IContainer container)
     {
-        container.ShowEntire().AlignRight().Width(240).Column(col =>
+        container.ShowEntire().AlignRight().Width(300).Column(col =>
         {
             void Line(string label, string value, bool emphasise = false)
             {
@@ -279,9 +287,10 @@ internal sealed class QuotationDocument : IDocument
                 var label = _q.DiscountType == DiscountType.Percentage ? $"Discount ({Num(_q.DiscountValue)}%)" : "Discount";
                 Line(label, "-" + Money(_q.DiscountAmount));
             }
-            if (_q.TaxRate > 0) Line($"Tax ({Num(_q.TaxRate)}%)", Money(_q.TaxAmount));
             if (_q.ShippingFee != 0) Line("Shipping", Money(_q.ShippingFee));
             if (_q.OtherFees != 0) Line("Other fees", Money(_q.OtherFees));
+            foreach (var t in _totals.TaxBreakdown)
+                Line($"{_c.GetTaxLabel()} {Num(t.Rate)}% on {Money(t.TaxableAmount)}", Money(t.TaxAmount));
 
             col.Item().PaddingTop(4).Background(Accent).Padding(6).Row(r =>
             {

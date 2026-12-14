@@ -300,6 +300,15 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Tax %" Width="60">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Style="{StaticResource GridCellNumberBox}"
+                                                         ToolTip="Tax rate for this line, e.g. 8 for service tax, 0 if exempt"
+                                                         Text="{Binding TaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <DataGridTemplateColumn Header="Line total" Width="110" IsReadOnly="True">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -422,33 +431,12 @@
                         </Grid>
 
                         <Grid Margin="0,0,0,12">
-                            <TextBlock Style="{StaticResource SummaryLabel}" Text="Taxable amount" />
+                            <TextBlock Style="{StaticResource SummaryLabel}" Text="Net amount" />
                             <TextBlock Style="{StaticResource SummaryValue}">
                                 <TextBlock.Text>
                                     <MultiBinding StringFormat="{}{0}{1:N2}">
                                         <Binding Path="CurrencySymbol" />
                                         <Binding Path="TaxableAmount" />
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="90" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Tax rate (%)" />
-                            <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
-                                     Text="{Binding TaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
-                        </Grid>
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Style="{StaticResource SummaryLabel}" Text="Tax amount" />
-                            <TextBlock Style="{StaticResource SummaryValue}">
-                                <TextBlock.Text>
-                                    <MultiBinding StringFormat="{}{0}{1:N2}">
-                                        <Binding Path="CurrencySymbol" />
-                                        <Binding Path="TaxAmount" />
                                     </MultiBinding>
                                 </TextBlock.Text>
                             </TextBlock>
@@ -463,7 +451,7 @@
                             <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
                                      Text="{Binding ShippingFee, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
-                        <Grid Margin="0,0,0,12">
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="120" />
@@ -471,6 +459,57 @@
                             <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Other fees" />
                             <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
                                      Text="{Binding OtherFees, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
+                        </Grid>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="90" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Tax on shipping &amp; fees (%)"
+                                       ToolTip="Leave at 0 if shipping and other fees are not taxable" />
+                            <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
+                                     Text="{Binding ChargesTaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
+                        </Grid>
+
+                        <!-- Tax per rate -->
+                        <ItemsControl ItemsSource="{Binding TaxBreakdown}" Margin="0,0,0,4">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6">
+                                        <TextBlock Style="{StaticResource SummaryLabel}">
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0} {1:0.##}% on {2}{3:N2}">
+                                                    <Binding Path="DataContext.TaxLabel" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                    <Binding Path="Rate" />
+                                                    <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                    <Binding Path="TaxableAmount" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource SummaryValue}">
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                    <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                    <Binding Path="TaxAmount" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock Style="{StaticResource SummaryLabel}" FontWeight="SemiBold">
+                                <Run Text="{Binding TaxLabel, Mode=OneWay}" /><Run Text=" total" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource SummaryValue}">
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="{}{0}{1:N2}">
+                                        <Binding Path="CurrencySymbol" />
+                                        <Binding Path="TaxAmount" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
                         </Grid>
 
                         <Border Margin="0,8,0,0" Padding="16" CornerRadius="8"
@@ -490,8 +529,22 @@
                             </StackPanel>
                         </Border>
 
+                        <Separator Margin="0,16,0,12" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Default tax rate for new lines (%)" />
+                        <Grid IsEnabled="{Binding IsEditable}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" HorizontalContentAlignment="Right"
+                                     Text="{Binding TaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                            <ui:Button Grid.Column="2" Content="Apply to all lines" Command="{Binding ApplyTaxRateToAllLinesCommand}"
+                                       ToolTip="Set every line's Tax % to this rate" />
+                        </Grid>
+
                         <TextBlock Style="{StaticResource FieldLabel}" Margin="2,12,0,0" TextWrapping="Wrap"
-                                   Text="Grand total = (Subtotal − Discount) + Tax + Shipping + Other fees. Tax applies to the discounted subtotal." />
+                                   Text="Tax is calculated per rate: each line has its own Tax %, and the overall discount is shared across rates in proportion to their amounts. Grand total = Net amount + Tax + Shipping + Other fees." />
                     </StackPanel>
                 </ui:Card>
             </ScrollViewer>

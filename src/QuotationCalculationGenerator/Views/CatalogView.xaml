@@ -118,6 +118,11 @@
                             </StackPanel>
                         </Grid>
 
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Tax rate (%)" />
+                        <TextBox HorizontalContentAlignment="Right" Margin="0,0,0,10"
+                                 ToolTip="Tax rate given to this item on quotations, e.g. 8 for service tax, 0 if exempt"
+                                 Text="{Binding EditingItem.TaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+
                         <CheckBox Content="Active (available for quick-pick)" IsChecked="{Binding EditingItem.IsActive}" Margin="0,0,0,16" />
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

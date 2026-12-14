@@ -19,7 +19,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         nameof(ClientCompanyName), nameof(ClientContactPerson), nameof(ClientEmail), nameof(ClientPhone),
         nameof(ClientAddress), nameof(ClientTaxId), nameof(SelectedCustomer),
         nameof(DiscountType), nameof(DiscountValue), nameof(TaxRate), nameof(ShippingFee), nameof(OtherFees),
-        nameof(TermsAndConditions), nameof(Notes)
+        nameof(ChargesTaxRate), nameof(TermsAndConditions), nameof(Notes)
     };
 
     private readonly IQuotationRepository _quotations;
@@ -163,9 +163,15 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
 
     [ObservableProperty] private DiscountType _discountType = DiscountType.Percentage;
     [ObservableProperty] private decimal _discountValue;
+    /// <summary>Tax rate (%) given to new lines; each line keeps its own rate.</summary>
     [ObservableProperty] private decimal _taxRate;
     [ObservableProperty] private decimal _shippingFee;
     [ObservableProperty] private decimal _otherFees;
+
+    /// <summary>Tax rate (%) on shipping and other fees; 0 when they are not taxable.</summary>
+    [ObservableProperty] private decimal _chargesTaxRate;
+
+    [ObservableProperty] private IReadOnlyList<TaxLine> _taxBreakdown = Array.Empty<TaxLine>();
 
     [ObservableProperty] private decimal _subtotal;
     [ObservableProperty] private decimal _discountAmount;
@@ -191,6 +197,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     #region State
 
     [ObservableProperty] private string _currencySymbol = CompanySettings.DefaultCurrencySymbol;
+    [ObservableProperty] private string _taxLabel = CompanySettings.DefaultTaxLabel;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isDirty;
     [ObservableProperty] private string? _statusMessage;
@@ -202,8 +209,8 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         base.OnPropertyChanged(e);
         if (_isLoading || e.PropertyName is null) return;
 
-        if (e.PropertyName is nameof(DiscountType) or nameof(DiscountValue) or nameof(TaxRate)
-            or nameof(ShippingFee) or nameof(OtherFees))
+        if (e.PropertyName is nameof(DiscountType) or nameof(DiscountValue)
+            or nameof(ShippingFee) or nameof(OtherFees) or nameof(ChargesTaxRate))
         {
             Recalculate();
         }
@@ -222,6 +229,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         {
             _settings = await _settingsRepo.GetAsync();
             CurrencySymbol = _settings.CurrencySymbol;
+            TaxLabel = string.IsNullOrWhiteSpace(_settings.TaxLabel) ? "Tax" : _settings.TaxLabel;
 
             Reset(Customers, await _customers.GetAllAsync());
             Reset(CatalogItems, await _catalog.GetAllAsync(activeOnly: true));
@@ -272,12 +280,13 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         TaxRate = _settings.DefaultTaxRate;
         ShippingFee = 0;
         OtherFees = 0;
+        ChargesTaxRate = 0;
 
         TermsAndConditions = _settings.DefaultTerms;
         Notes = null;
 
         Items.Clear();
-        Items.Add(new QuotationItemViewModel(_calc, OnItemChanged));
+        Items.Add(NewLine());
         StatusMessage = null;
     }
 
@@ -305,6 +314,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         TaxRate = q.TaxRate;
         ShippingFee = q.ShippingFee;
         OtherFees = q.OtherFees;
+        ChargesTaxRate = q.ChargesTaxRate;
 
         TermsAndConditions = q.TermsAndConditions;
         Notes = q.Notes;
@@ -345,13 +355,14 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
 
     private void Recalculate()
     {
-        var totals = _calc.CalculateTotals(Items.Select(i => i.LineTotal), DiscountType, DiscountValue,
-            TaxRate, ShippingFee, OtherFees);
+        var totals = _calc.CalculateTotals(Items.Select(i => new TaxedAmount(i.LineTotal, i.TaxRate)),
+            DiscountType, DiscountValue, ShippingFee, OtherFees, ChargesTaxRate);
 
         Subtotal = totals.Subtotal;
         DiscountAmount = totals.DiscountAmount;
         TaxableAmount = totals.TaxableAmount;
         TaxAmount = totals.TaxAmount;
+        TaxBreakdown = totals.TaxBreakdown;
         GrandTotal = totals.GrandTotal;
     }
 
@@ -363,9 +374,22 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     private void AddItem()
     {
         if (IsLocked) return;
-        var item = new QuotationItemViewModel(_calc, OnItemChanged);
+        var item = NewLine();
         Items.Add(item);
         SelectedItem = item;
+    }
+
+    private QuotationItemViewModel NewLine() => new(_calc, OnItemChanged) { TaxRate = TaxRate };
+
+    /// <summary>Sets every line to the default tax rate, e.g. after a rate change.</summary>
+    [RelayCommand]
+    private async Task ApplyTaxRateToAllLinesAsync()
+    {
+        if (IsLocked || Items.Count == 0) return;
+        if (!await _dialogs.ConfirmAsync("Apply tax rate",
+                $"Set the tax rate of all {Items.Count} line(s) to {TaxRate:0.##}%?", "Apply"))
+            return;
+        foreach (var item in Items) item.TaxRate = TaxRate;
     }
 
     private bool CanAddFromCatalog() => SelectedCatalogItem is not null;
@@ -576,6 +600,10 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         if (Items.Any(i => i.Quantity <= 0)) errors.Add("• Quantities must be greater than zero.");
         if (Items.Any(i => i.UnitPrice < 0)) errors.Add("• Unit prices cannot be negative.");
         if (ValidityDays < 0) errors.Add("• Validity period cannot be negative.");
+        if (Items.Any(i => i.TaxRate is < 0 or > 100) || ChargesTaxRate is < 0 or > 100 || TaxRate is < 0 or > 100)
+            errors.Add("• Tax rates must be between 0 and 100.");
+        if (ShippingFee < 0 || OtherFees < 0)
+            errors.Add("• Shipping and other fees cannot be negative (use the discount instead).");
 
         if (errors.Count == 0) return true;
         await _dialogs.ShowInfoAsync("Please fix the following", string.Join(Environment.NewLine, errors));
@@ -722,6 +750,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
             TaxRate = TaxRate,
             ShippingFee = ShippingFee,
             OtherFees = OtherFees,
+            ChargesTaxRate = ChargesTaxRate,
             Subtotal = Subtotal,
             DiscountAmount = DiscountAmount,
             TaxAmount = TaxAmount,

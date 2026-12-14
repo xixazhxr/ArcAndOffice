@@ -10,6 +10,9 @@ public class CatalogItem
     public string Unit { get; set; } = "pcs";
     public decimal UnitPrice { get; set; }
     public decimal CostPrice { get; set; }
+
+    /// <summary>Tax rate (%) applied when this item is added to a quotation.</summary>
+    public decimal TaxRate { get; set; }
     public bool IsActive { get; set; } = true;
 
     public string DisplayName => string.IsNullOrWhiteSpace(Code) ? Name : $"{Code} — {Name}";

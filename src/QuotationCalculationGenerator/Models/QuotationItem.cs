@@ -15,5 +15,8 @@ public class QuotationItem
     public decimal UnitPrice { get; set; }
     public DiscountType DiscountType { get; set; } = DiscountType.Percentage;
     public decimal DiscountValue { get; set; }
+
+    /// <summary>Tax rate (%) for this line, e.g. 8 for service tax, 0 for exempt items.</summary>
+    public decimal TaxRate { get; set; }
     public decimal LineTotal { get; set; }
 }

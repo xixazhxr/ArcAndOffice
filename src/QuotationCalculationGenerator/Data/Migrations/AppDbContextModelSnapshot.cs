@@ -42,6 +42,9 @@ namespace QuotationCalculationGenerator.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("TaxRate")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -104,6 +107,11 @@ namespace QuotationCalculationGenerator.Data.Migrations
                     b.Property<string>("TaxId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TaxLabel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Website")
                         .HasColumnType("TEXT");
 
@@ -158,6 +166,9 @@ namespace QuotationCalculationGenerator.Data.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("ChargesTaxRate")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("ClientAddress")
                         .HasColumnType("TEXT");
@@ -294,6 +305,9 @@ namespace QuotationCalculationGenerator.Data.Migrations
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Unit")
                         .IsRequired()

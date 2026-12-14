@@ -14,6 +14,7 @@ public partial class CatalogViewModel : ObservableObject, INavigationAware
     private readonly ISettingsRepository _settings;
     private readonly IDialogService _dialogs;
     private List<CatalogItem> _all = new();
+    private decimal _defaultTaxRate;
 
     public CatalogViewModel(ICatalogRepository repository, ISettingsRepository settings, IDialogService dialogs)
     {
@@ -44,7 +45,9 @@ public partial class CatalogViewModel : ObservableObject, INavigationAware
 
     public async Task OnNavigatedToAsync(object? parameter)
     {
-        CurrencySymbol = (await _settings.GetAsync()).CurrencySymbol;
+        var settings = await _settings.GetAsync();
+        CurrencySymbol = settings.CurrencySymbol;
+        _defaultTaxRate = settings.DefaultTaxRate;
         await LoadAsync();
     }
 
@@ -73,7 +76,7 @@ public partial class CatalogViewModel : ObservableObject, INavigationAware
     private void New()
     {
         SelectedItem = null;
-        EditingItem = new CatalogItem();
+        EditingItem = new CatalogItem { TaxRate = _defaultTaxRate };
     }
 
     private bool HasEditing() => EditingItem is not null;
@@ -87,6 +90,7 @@ public partial class CatalogViewModel : ObservableObject, INavigationAware
         var errors = new List<string>();
         if (string.IsNullOrWhiteSpace(EditingItem.Name)) errors.Add("• Name is required.");
         if (EditingItem.UnitPrice < 0 || EditingItem.CostPrice < 0) errors.Add("• Prices cannot be negative.");
+        if (EditingItem.TaxRate is < 0 or > 100) errors.Add("• Tax rate must be between 0 and 100.");
         var code = EditingItem.Code?.Trim() ?? string.Empty;
         if (code.Length > 0 && _all.Any(c => c.Id != EditingItem.Id && string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase)))
             errors.Add($"• Code '{code}' is already used.");

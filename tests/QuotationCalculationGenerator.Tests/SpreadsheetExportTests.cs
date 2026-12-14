@@ -29,8 +29,8 @@ public sealed class SpreadsheetExportTests : IDisposable
         ClientAddress = "Lot 1\nKuala Lumpur",
         Items =
         {
-            new QuotationItem { SortOrder = 0, ItemName = "Laptop", Description = "=cmd|' /C calc'!A0", Quantity = 2, Unit = "unit", UnitPrice = 4500m, DiscountType = DiscountType.Percentage, DiscountValue = 10, LineTotal = 8100m },
-            new QuotationItem { SortOrder = 1, ItemName = "Setup", Quantity = 3, Unit = "hour", UnitPrice = 150m, LineTotal = 450m },
+            new QuotationItem { SortOrder = 0, ItemName = "Laptop", Description = "=cmd|' /C calc'!A0", Quantity = 2, Unit = "unit", UnitPrice = 4500m, DiscountType = DiscountType.Percentage, DiscountValue = 10, TaxRate = 8m, LineTotal = 8100m },
+            new QuotationItem { SortOrder = 1, ItemName = "Setup", Quantity = 3, Unit = "hour", UnitPrice = 150m, TaxRate = 8m, LineTotal = 450m },
         },
         Subtotal = 8550m, TaxRate = 8m, TaxAmount = 684m, ShippingFee = 20m, GrandTotal = 9254m,
         Notes = "Line one\nLine two"

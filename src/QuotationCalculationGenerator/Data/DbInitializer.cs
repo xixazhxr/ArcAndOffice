@@ -32,7 +32,8 @@ public class DbInitializer
                 Website = "www.acme-solutions.example",
                 TaxId = "TAX-0105559999999",
                 BankAccountDetails = "Bank: First National Bank\nAccount Name: Acme Solutions Co., Ltd.\nAccount No: 123-4-56789-0\nSWIFT: FNBKUS33",
-                DefaultTaxRate = 7m,
+                DefaultTaxRate = 8m,
+                TaxLabel = CompanySettings.DefaultTaxLabel,
                 CurrencySymbol = CompanySettings.DefaultCurrencySymbol,
                 QuotationPrefix = "QT",
                 DefaultValidityDays = 30,
@@ -74,13 +75,13 @@ public class DbInitializer
         if (!await db.CatalogItems.AnyAsync())
         {
             db.CatalogItems.AddRange(
-                new CatalogItem { Code = "HW-LAP-01", Name = "Business Laptop 14in", Description = "Intel Core Ultra 7, 32GB RAM, 1TB SSD", Unit = "unit", UnitPrice = 1450m, CostPrice = 1180m },
-                new CatalogItem { Code = "HW-MON-27", Name = "27in 4K Monitor", Description = "IPS, USB-C 90W, height adjustable", Unit = "unit", UnitPrice = 420m, CostPrice = 310m },
-                new CatalogItem { Code = "HW-DOCK", Name = "USB-C Docking Station", Description = "Dual display, 100W PD", Unit = "unit", UnitPrice = 189m, CostPrice = 120m },
-                new CatalogItem { Code = "SV-CONS", Name = "IT Consulting", Description = "Senior consultant", Unit = "day", UnitPrice = 950m, CostPrice = 500m },
-                new CatalogItem { Code = "SV-INST", Name = "On-site Installation", Description = "Setup, imaging and configuration", Unit = "hour", UnitPrice = 85m, CostPrice = 40m },
-                new CatalogItem { Code = "SV-SUP", Name = "Managed Support Plan", Description = "Helpdesk and monitoring", Unit = "month", UnitPrice = 650m, CostPrice = 300m },
-                new CatalogItem { Code = "SW-OFFICE", Name = "Office Suite License", Description = "Annual subscription per user", Unit = "user/yr", UnitPrice = 264m, CostPrice = 220m });
+                new CatalogItem { Code = "HW-LAP-01", Name = "Business Laptop 14in", Description = "Intel Core Ultra 7, 32GB RAM, 1TB SSD", Unit = "unit", UnitPrice = 1450m, CostPrice = 1180m, TaxRate = 0m },
+                new CatalogItem { Code = "HW-MON-27", Name = "27in 4K Monitor", Description = "IPS, USB-C 90W, height adjustable", Unit = "unit", UnitPrice = 420m, CostPrice = 310m, TaxRate = 0m },
+                new CatalogItem { Code = "HW-DOCK", Name = "USB-C Docking Station", Description = "Dual display, 100W PD", Unit = "unit", UnitPrice = 189m, CostPrice = 120m, TaxRate = 0m },
+                new CatalogItem { Code = "SV-CONS", Name = "IT Consulting", Description = "Senior consultant", Unit = "day", UnitPrice = 950m, CostPrice = 500m, TaxRate = 8m },
+                new CatalogItem { Code = "SV-INST", Name = "On-site Installation", Description = "Setup, imaging and configuration", Unit = "hour", UnitPrice = 85m, CostPrice = 40m, TaxRate = 8m },
+                new CatalogItem { Code = "SV-SUP", Name = "Managed Support Plan", Description = "Helpdesk and monitoring", Unit = "month", UnitPrice = 650m, CostPrice = 300m, TaxRate = 8m },
+                new CatalogItem { Code = "SW-OFFICE", Name = "Office Suite License", Description = "Annual subscription per user", Unit = "user/yr", UnitPrice = 264m, CostPrice = 220m, TaxRate = 8m });
         }
 
         await db.SaveChangesAsync();
@@ -148,12 +149,12 @@ public class DbInitializer
                     UnitPrice = c.UnitPrice,
                     DiscountType = DiscountType.Percentage,
                     DiscountValue = disc,
+                    TaxRate = c.TaxRate,
                     LineTotal = _calc.CalculateLineTotal(qty, c.UnitPrice, DiscountType.Percentage, disc)
                 });
             }
 
-            var totals = _calc.CalculateTotals(q.Items.Select(i => i.LineTotal), q.DiscountType, q.DiscountValue,
-                q.TaxRate, q.ShippingFee, q.OtherFees);
+            var totals = _calc.CalculateTotals(q);
             q.Subtotal = totals.Subtotal;
             q.DiscountAmount = totals.DiscountAmount;
             q.TaxAmount = totals.TaxAmount;

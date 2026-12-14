@@ -21,6 +21,7 @@ public class SpreadsheetExportService : ISpreadsheetExportService
     private const string LightFill = "#EAF1F8";
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    private static readonly CalculationService Calc = new();
 
     public void ExportQuotation(Quotation quotation, CompanySettings company, string filePath)
     {
@@ -63,15 +64,15 @@ public class SpreadsheetExportService : ISpreadsheetExportService
             ws.Cell(row++, 1).Value = line;
         }
 
-        ws.Cell(1, 7).Value = "QUOTATION";
-        ws.Range(1, 7, 1, 9).Merge().Style.Font.SetBold().Font.SetFontSize(18)
+        ws.Cell(1, 8).Value = "QUOTATION";
+        ws.Range(1, 8, 1, 10).Merge().Style.Font.SetBold().Font.SetFontSize(18)
             .Font.SetFontColor(XLColor.FromHtml(HeaderFill)).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
         var metaRow = 2;
         void Meta(string label, object value, string? format = null)
         {
-            ws.Cell(metaRow, 8).Value = label;
-            ws.Cell(metaRow, 8).Style.Font.SetFontColor(XLColor.Gray).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
-            var cell = ws.Cell(metaRow, 9);
+            ws.Cell(metaRow, 9).Value = label;
+            ws.Cell(metaRow, 9).Style.Font.SetFontColor(XLColor.Gray).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+            var cell = ws.Cell(metaRow, 10);
             cell.Value = XLCellValue.FromObject(value);
             cell.Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
             if (format is not null) cell.Style.DateFormat.Format = format;
@@ -97,12 +98,13 @@ public class SpreadsheetExportService : ISpreadsheetExportService
             if (string.IsNullOrWhiteSpace(line)) continue;
             ws.Cell(row++, 1).Value = line;
         }
-        ws.Range(clientStart, 1, row - 1, 9).Style.Fill.SetBackgroundColor(XLColor.FromHtml(LightFill));
+        ws.Range(clientStart, 1, row - 1, 10).Style.Fill.SetBackgroundColor(XLColor.FromHtml(LightFill));
 
         // Line items
         row++;
         var headerRow = row;
-        string[] headers = { "#", "Item", "Description", "Qty", "Unit", "Unit Price", "Discount", "Discount Type", "Amount" };
+        var taxLabel = c.GetTaxLabel();
+        string[] headers = { "#", "Item", "Description", "Qty", "Unit", "Unit Price", "Discount", "Discount Type", $"{taxLabel} %", "Amount" };
         for (var i = 0; i < headers.Length; i++) ws.Cell(row, i + 1).Value = headers[i];
         var header = ws.Range(row, 1, row, headers.Length);
         header.Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml(HeaderFill));
@@ -119,40 +121,43 @@ public class SpreadsheetExportService : ISpreadsheetExportService
             ws.Cell(row, 6).Value = item.UnitPrice;
             ws.Cell(row, 7).Value = item.DiscountValue;
             ws.Cell(row, 8).Value = item.DiscountValue > 0 ? (item.DiscountType == DiscountType.Percentage ? "%" : "Fixed") : "";
-            ws.Cell(row, 9).Value = item.LineTotal;
+            ws.Cell(row, 9).Value = item.TaxRate;
+            ws.Cell(row, 10).Value = item.LineTotal;
             ws.Cell(row, 4).Style.NumberFormat.Format = "#,##0.##";
             ws.Cell(row, 6).Style.NumberFormat.Format = money;
             ws.Cell(row, 7).Style.NumberFormat.Format = item.DiscountType == DiscountType.Percentage ? "0.##\"%\"" : money;
-            ws.Cell(row, 9).Style.NumberFormat.Format = money;
+            ws.Cell(row, 9).Style.NumberFormat.Format = "0.##\"%\"";
+            ws.Cell(row, 10).Style.NumberFormat.Format = money;
             ws.Cell(row, 3).Style.Alignment.SetWrapText();
             row++;
         }
         if (row > headerRow + 1)
-            ws.Range(headerRow + 1, 1, row - 1, 9).Style.Border.SetBottomBorder(XLBorderStyleValues.Hair)
+            ws.Range(headerRow + 1, 1, row - 1, 10).Style.Border.SetBottomBorder(XLBorderStyleValues.Hair)
                 .Border.SetBottomBorderColor(XLColor.LightGray);
 
         // Totals
         row++;
         void Total(string label, decimal value, bool grand = false)
         {
-            ws.Cell(row, 8).Value = label;
-            ws.Cell(row, 9).Value = value;
-            ws.Cell(row, 9).Style.NumberFormat.Format = money;
-            ws.Cell(row, 8).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+            ws.Cell(row, 9).Value = label;
+            ws.Cell(row, 10).Value = value;
+            ws.Cell(row, 10).Style.NumberFormat.Format = money;
+            ws.Cell(row, 9).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
             if (grand)
             {
-                var r = ws.Range(row, 8, row, 9);
+                var r = ws.Range(row, 9, row, 10);
                 r.Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml(HeaderFill));
-                ws.Cell(row, 9).Style.Font.SetFontSize(12);
+                ws.Cell(row, 10).Style.Font.SetFontSize(12);
             }
             row++;
         }
         Total("Subtotal", q.Subtotal);
         if (q.DiscountAmount > 0)
             Total(q.DiscountType == DiscountType.Percentage ? $"Discount ({q.DiscountValue.ToString("0.##", Inv)}%)" : "Discount", -q.DiscountAmount);
-        if (q.TaxRate > 0) Total($"Tax ({q.TaxRate.ToString("0.##", Inv)}%)", q.TaxAmount);
         if (q.ShippingFee != 0) Total("Shipping", q.ShippingFee);
         if (q.OtherFees != 0) Total("Other fees", q.OtherFees);
+        foreach (var t in Calc.CalculateTotals(q).TaxBreakdown)
+            Total($"{taxLabel} {t.Rate.ToString("0.##", Inv)}% on {c.CurrencySymbol}{t.TaxableAmount.ToString("N2", Inv)}", t.TaxAmount);
         Total("GRAND TOTAL", q.GrandTotal, grand: true);
 
         // Notes, terms, bank details
@@ -169,8 +174,9 @@ public class SpreadsheetExportService : ISpreadsheetExportService
         ws.Column(5).Width = 9;
         ws.Column(6).Width = 14;
         ws.Column(7).Width = 11;
-        ws.Column(8).Width = 18;
-        ws.Column(9).Width = 16;
+        ws.Column(8).Width = 13;
+        ws.Column(9).Width = 26;
+        ws.Column(10).Width = 16;
         ws.PageSetup.PaperSize = XLPaperSize.A4Paper;
         ws.PageSetup.FitToPages(1, 0);
         ws.PageSetup.Margins.SetLeft(0.5).SetRight(0.5);
@@ -212,21 +218,23 @@ public class SpreadsheetExportService : ISpreadsheetExportService
         csv.Blank();
 
         csv.Row("No", "Item", "Description", "Quantity", "Unit", $"Unit Price ({c.CurrencySymbol})",
-            "Discount", "Discount Type", $"Line Total ({c.CurrencySymbol})");
+            "Discount", "Discount Type", "Tax Rate (%)", $"Line Total ({c.CurrencySymbol})");
         var n = 1;
         foreach (var i in q.Items.OrderBy(i => i.SortOrder))
         {
             csv.Row((n++).ToString(Inv), i.ItemName, i.Description, Num(i.Quantity), i.Unit, Money(i.UnitPrice),
-                Num(i.DiscountValue), i.DiscountType == DiscountType.Percentage ? "Percentage" : "Fixed", Money(i.LineTotal));
+                Num(i.DiscountValue), i.DiscountType == DiscountType.Percentage ? "Percentage" : "Fixed", Num(i.TaxRate), Money(i.LineTotal));
         }
         csv.Blank();
 
         csv.Row($"Subtotal ({c.CurrencySymbol})", Money(q.Subtotal));
         csv.Row($"Discount ({c.CurrencySymbol})", Money(q.DiscountAmount));
-        csv.Row("Tax Rate (%)", Num(q.TaxRate));
-        csv.Row($"Tax ({c.CurrencySymbol})", Money(q.TaxAmount));
         csv.Row($"Shipping ({c.CurrencySymbol})", Money(q.ShippingFee));
         csv.Row($"Other Fees ({c.CurrencySymbol})", Money(q.OtherFees));
+        csv.Row("Tax Rate on Shipping & Fees (%)", Num(q.ChargesTaxRate));
+        foreach (var t in Calc.CalculateTotals(q).TaxBreakdown)
+            csv.Row($"{c.GetTaxLabel()} {Num(t.Rate)}% on {Money(t.TaxableAmount)} ({c.CurrencySymbol})", Money(t.TaxAmount));
+        csv.Row($"{c.GetTaxLabel()} Total ({c.CurrencySymbol})", Money(q.TaxAmount));
         csv.Row($"Grand Total ({c.CurrencySymbol})", Money(q.GrandTotal));
 
         if (!string.IsNullOrWhiteSpace(q.Notes)) { csv.Blank(); csv.Row("Notes", q.Notes); }
