@@ -1,0 +1,175 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using QuotationCalculationGenerator.Data.Repositories;
+using QuotationCalculationGenerator.Models;
+using QuotationCalculationGenerator.Services;
+
+namespace QuotationCalculationGenerator.ViewModels;
+
+/// <summary>Company profile, defaults and Terms &amp; Conditions templates.</summary>
+public partial class SettingsViewModel : ObservableObject, INavigationAware
+{
+    private readonly ISettingsRepository _repository;
+    private readonly IDialogService _dialogs;
+
+    public SettingsViewModel(ISettingsRepository repository, IDialogService dialogs)
+    {
+        _repository = repository;
+        _dialogs = dialogs;
+    }
+
+    // Company profile
+    [ObservableProperty] private string _companyName = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasLogo))] private string? _logoPath;
+    [ObservableProperty] private string? _address;
+    [ObservableProperty] private string? _phone;
+    [ObservableProperty] private string? _email;
+    [ObservableProperty] private string? _website;
+    [ObservableProperty] private string? _taxId;
+    [ObservableProperty] private string? _bankAccountDetails;
+
+    // Defaults
+    [ObservableProperty] private decimal _defaultTaxRate;
+    [ObservableProperty] private string _currencySymbol = CompanySettings.DefaultCurrencySymbol;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NumberPreview))] private string _quotationPrefix = "QT";
+    [ObservableProperty] private int _defaultValidityDays = 30;
+    [ObservableProperty] private string? _defaultTerms;
+
+    [ObservableProperty] private string? _statusMessage;
+
+    public bool HasLogo => !string.IsNullOrWhiteSpace(LogoPath) && File.Exists(LogoPath);
+    public string NumberPreview => $"{(string.IsNullOrWhiteSpace(QuotationPrefix) ? "QT" : QuotationPrefix.Trim())}-{DateTime.Today.Year}-0001";
+
+    // Terms templates
+    public ObservableCollection<TermsTemplate> TermsTemplates { get; } = new();
+
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(DeleteTemplateCommand))]
+    private TermsTemplate? _selectedTemplate;
+
+    [ObservableProperty] private string _templateName = string.Empty;
+    [ObservableProperty] private string _templateContent = string.Empty;
+
+    partial void OnSelectedTemplateChanged(TermsTemplate? value)
+    {
+        TemplateName = value?.Name ?? string.Empty;
+        TemplateContent = value?.Content ?? string.Empty;
+    }
+
+    public async Task OnNavigatedToAsync(object? parameter)
+    {
+        var s = await _repository.GetAsync();
+        CompanyName = s.CompanyName;
+        LogoPath = s.LogoPath;
+        Address = s.Address;
+        Phone = s.Phone;
+        Email = s.Email;
+        Website = s.Website;
+        TaxId = s.TaxId;
+        BankAccountDetails = s.BankAccountDetails;
+        DefaultTaxRate = s.DefaultTaxRate;
+        CurrencySymbol = s.CurrencySymbol;
+        QuotationPrefix = s.QuotationPrefix;
+        DefaultValidityDays = s.DefaultValidityDays;
+        DefaultTerms = s.DefaultTerms;
+
+        await LoadTemplatesAsync();
+    }
+
+    private async Task LoadTemplatesAsync(int? selectId = null)
+    {
+        TermsTemplates.Clear();
+        foreach (var t in await _repository.GetTermsTemplatesAsync()) TermsTemplates.Add(t);
+        SelectedTemplate = selectId is null ? null : TermsTemplates.FirstOrDefault(t => t.Id == selectId);
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        var errors = new List<string>();
+        if (string.IsNullOrWhiteSpace(CompanyName)) errors.Add("• Company name is required.");
+        if (DefaultTaxRate is < 0 or > 100) errors.Add("• Tax rate must be between 0 and 100.");
+        if (DefaultValidityDays < 0) errors.Add("• Validity days cannot be negative.");
+        if (string.IsNullOrWhiteSpace(QuotationPrefix) || QuotationPrefix.Trim().Contains(' '))
+            errors.Add("• Quotation prefix is required and cannot contain spaces.");
+        if (errors.Count > 0)
+        {
+            await _dialogs.ShowInfoAsync("Please fix the following", string.Join(Environment.NewLine, errors));
+            return;
+        }
+
+        await _repository.SaveAsync(new CompanySettings
+        {
+            CompanyName = CompanyName.Trim(),
+            LogoPath = string.IsNullOrWhiteSpace(LogoPath) ? null : LogoPath,
+            Address = Address,
+            Phone = Phone,
+            Email = Email,
+            Website = Website,
+            TaxId = TaxId,
+            BankAccountDetails = BankAccountDetails,
+            DefaultTaxRate = DefaultTaxRate,
+            CurrencySymbol = string.IsNullOrWhiteSpace(CurrencySymbol) ? CompanySettings.DefaultCurrencySymbol : CurrencySymbol.Trim(),
+            QuotationPrefix = QuotationPrefix.Trim().ToUpperInvariant(),
+            DefaultValidityDays = DefaultValidityDays,
+            DefaultTerms = DefaultTerms
+        });
+
+        QuotationPrefix = QuotationPrefix.Trim().ToUpperInvariant();
+        StatusMessage = $"Settings saved at {DateTime.Now:t}";
+    }
+
+    [RelayCommand]
+    private void BrowseLogo()
+    {
+        var path = _dialogs.ShowOpenFileDialog("Select company logo", "Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg");
+        if (path is not null) LogoPath = path;
+    }
+
+    [RelayCommand]
+    private void ClearLogo() => LogoPath = null;
+
+    [RelayCommand]
+    private void NewTemplate()
+    {
+        SelectedTemplate = null;
+        TemplateName = string.Empty;
+        TemplateContent = string.Empty;
+    }
+
+    [RelayCommand]
+    private async Task SaveTemplateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(TemplateName) || string.IsNullOrWhiteSpace(TemplateContent))
+        {
+            await _dialogs.ShowInfoAsync("Template", "Template name and content are required.");
+            return;
+        }
+
+        // Renaming: remove the old record so the name stays unique.
+        if (SelectedTemplate is { } current && !string.Equals(current.Name, TemplateName.Trim(), StringComparison.Ordinal))
+            await _repository.DeleteTermsTemplateAsync(current.Id);
+
+        var saved = await _repository.SaveTermsTemplateAsync(new TermsTemplate { Name = TemplateName.Trim(), Content = TemplateContent });
+        await LoadTemplatesAsync(saved.Id);
+        StatusMessage = $"Template '{saved.Name}' saved.";
+    }
+
+    private bool CanDeleteTemplate() => SelectedTemplate is not null;
+
+    [RelayCommand(CanExecute = nameof(CanDeleteTemplate))]
+    private async Task DeleteTemplateAsync()
+    {
+        if (SelectedTemplate is null) return;
+        if (!await _dialogs.ConfirmAsync("Delete template", $"Delete template '{SelectedTemplate.Name}'?", "Delete")) return;
+        await _repository.DeleteTermsTemplateAsync(SelectedTemplate.Id);
+        await LoadTemplatesAsync();
+    }
+
+    [RelayCommand]
+    private void UseTemplateAsDefault()
+    {
+        if (!string.IsNullOrWhiteSpace(TemplateContent)) DefaultTerms = TemplateContent;
+    }
+}
