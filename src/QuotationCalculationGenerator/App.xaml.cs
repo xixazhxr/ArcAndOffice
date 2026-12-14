@@ -34,6 +34,7 @@ public partial class App : Application
         services.AddSingleton<ICustomerRepository, CustomerRepository>();
         services.AddSingleton<ICatalogRepository, CatalogRepository>();
         services.AddSingleton<ISettingsRepository, SettingsRepository>();
+        services.AddSingleton<IDatabaseBackupService>(_ => new DatabaseBackupService(AppPaths.DatabasePath, AppPaths.BackupDirectory));
 
         // Services
         services.AddSingleton<ICalculationService, CalculationService>();
@@ -63,6 +64,18 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
         _services = ConfigureServices();
+
+        // Back up before migrations run, so an upgrade can always be undone. A failed backup must not stop the app.
+        try
+        {
+            _services.GetRequiredService<IDatabaseBackupService>().RunDailyBackup();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"The automatic backup could not be made:\n\n{ex.Message}\n\nThe app will start anyway. " +
+                            "You can make a backup from Company Settings.",
+                "Quotation Calculation Generator", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
 
         try
         {

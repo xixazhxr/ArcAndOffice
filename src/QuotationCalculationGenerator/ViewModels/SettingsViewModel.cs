@@ -13,11 +13,40 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 {
     private readonly ISettingsRepository _repository;
     private readonly IDialogService _dialogs;
+    private readonly IDatabaseBackupService _backup;
 
-    public SettingsViewModel(ISettingsRepository repository, IDialogService dialogs)
+    public SettingsViewModel(ISettingsRepository repository, IDialogService dialogs, IDatabaseBackupService backup)
     {
         _repository = repository;
         _dialogs = dialogs;
+        _backup = backup;
+    }
+
+    // Data & backups
+    public string BackupDirectory => _backup.BackupDirectory;
+
+    [RelayCommand]
+    private async Task BackupNowAsync()
+    {
+        var path = _dialogs.ShowSaveFileDialog("Back up the database", "SQLite database (*.db)|*.db",
+            $"quotations-backup-{DateTime.Now:yyyy-MM-dd-HHmm}.db");
+        if (path is null) return;
+        try
+        {
+            await Task.Run(() => _backup.BackupTo(path));
+            StatusMessage = $"Backup saved to {path}";
+        }
+        catch (Exception ex)
+        {
+            await _dialogs.ShowErrorAsync("Backup failed", ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenBackupFolder()
+    {
+        Directory.CreateDirectory(_backup.BackupDirectory);
+        _dialogs.OpenWithShell(_backup.BackupDirectory);
     }
 
     // Company profile

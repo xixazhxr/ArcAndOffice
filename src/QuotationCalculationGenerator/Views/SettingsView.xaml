@@ -150,6 +150,21 @@
 
                         <ui:Card Padding="20" Margin="0,0,0,12">
                             <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="Data &amp; Backups" />
+                                <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap"
+                                           Text="A backup is made automatically each day the app starts (the last 14 are kept). To restore, close the app and copy a backup over quotations.db in the data folder." />
+                                <TextBox Text="{Binding BackupDirectory, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,10" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <ui:Button Content="Open backups folder" Icon="{ui:SymbolIcon FolderOpen24}" Margin="0,0,8,0"
+                                               Command="{Binding OpenBackupFolderCommand}" />
+                                    <ui:Button Content="Back up now…" Icon="{ui:SymbolIcon DatabaseArrowDown20}" Appearance="Primary"
+                                               Command="{Binding BackupNowCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ui:Card>
+
+                        <ui:Card Padding="20" Margin="0,0,0,12">
+                            <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeader}" Text="Bank Account Details" />
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="Printed in the payment section of the PDF" />
                                 <TextBox Style="{StaticResource MultilineTextBox}" Height="100"

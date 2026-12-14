@@ -188,15 +188,15 @@
                         </StackPanel>
                     </ui:Card>
 
-                    <!-- Line items -->
-                    <ui:Card Padding="20" Margin="0,0,0,12" IsEnabled="{Binding IsEditable}">
+                    <!-- Line items: cells and toolbar are disabled when locked, but the grid stays scrollable -->
+                    <ui:Card Padding="20" Margin="0,0,0,12">
                         <StackPanel>
                             <Grid Margin="0,0,0,12">
                                 <TextBlock Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center">
                                     <Run Text="Line Items" />
                                     <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat=({0})}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontWeight="Normal" />
                                 </TextBlock>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" IsEnabled="{Binding IsEditable}">
                                     <ComboBox Width="320" Margin="0,0,8,0"
                                               ItemsSource="{Binding CatalogItems}"
                                               SelectedItem="{Binding SelectedCatalogItem}"
@@ -226,6 +226,12 @@
                                       MaxHeight="520"
                                       RowHeight="58"
                                       VerticalScrollBarVisibility="Auto">
+                                <DataGrid.CellStyle>
+                                    <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                                        <Setter Property="IsEnabled"
+                                                Value="{Binding DataContext.IsEditable, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                    </Style>
+                                </DataGrid.CellStyle>
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" IsReadOnly="True" Width="30"
                                                         ElementStyle="{StaticResource CenteredCell}" />
