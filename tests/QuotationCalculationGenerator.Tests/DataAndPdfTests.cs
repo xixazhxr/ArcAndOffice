@@ -80,7 +80,7 @@ public sealed class DataAndPdfTests : IAsyncLifetime
     public async Task Save_UpdatesItemsAndTotals()
     {
         var repo = new QuotationRepository(_factory);
-        var q = (await repo.GetByIdAsync((await repo.GetAllAsync()).First().Id))!;
+        var q = (await repo.GetByIdAsync((await repo.GetAllAsync()).First(x => x.Status == QuotationStatus.Draft).Id))!;
         var originalCount = q.Items.Count;
 
         q.Items.Add(new QuotationItem { ItemName = "Extra", Quantity = 2, UnitPrice = 10, LineTotal = 20, SortOrder = 99 });
@@ -94,13 +94,47 @@ public sealed class DataAndPdfTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task IssuedQuotation_ContentIsLocked_ButStatusCanMoveOn()
+    {
+        var repo = new QuotationRepository(_factory);
+        var sent = (await repo.GetAllAsync()).First(q => q.Status == QuotationStatus.Sent);
+        var before = (await repo.GetByIdAsync(sent.Id))!;
+
+        var edited = (await repo.GetByIdAsync(sent.Id))!;
+        edited.Notes = "sneaky change";
+        edited.Items[0].UnitPrice = 1m;
+        edited.GrandTotal = 1m;
+        edited.Status = QuotationStatus.Approved;
+        await repo.SaveAsync(edited);
+
+        var after = (await repo.GetByIdAsync(sent.Id))!;
+        Assert.Equal(QuotationStatus.Approved, after.Status);
+        Assert.Equal(before.Notes, after.Notes);
+        Assert.Equal(before.GrandTotal, after.GrandTotal);
+        Assert.Equal(before.Items[0].UnitPrice, after.Items[0].UnitPrice);
+    }
+
+    [Fact]
+    public async Task IssuedQuotation_CannotGoBackToDraft()
+    {
+        var repo = new QuotationRepository(_factory);
+        var sent = (await repo.GetAllAsync()).First(q => q.Status == QuotationStatus.Sent);
+        var q = (await repo.GetByIdAsync(sent.Id))!;
+        q.Status = QuotationStatus.Draft;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.SaveAsync(q));
+        Assert.Equal(QuotationStatus.Sent, (await repo.GetByIdAsync(sent.Id))!.Status);
+    }
+
+    [Fact]
     public async Task MarkExpired_FlagsOnlyLapsedSentQuotations()
     {
         var repo = new QuotationRepository(_factory);
         var sent = (await repo.GetAllAsync()).First(q => q.Status == QuotationStatus.Sent);
-        var full = (await repo.GetByIdAsync(sent.Id))!;
-        full.ExpiryDate = DateTime.Today.AddDays(-1);
-        await repo.SaveAsync(full);
+        // Issued quotations are locked against edits, so back-date the expiry directly in the database.
+        await using (var db = await _factory.CreateDbContextAsync())
+            await db.Quotations.Where(q => q.Id == sent.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(q => q.ExpiryDate, DateTime.Today.AddDays(-1)));
 
         Assert.Equal(1, await repo.MarkExpiredAsync());
         Assert.Equal(QuotationStatus.Expired, (await repo.GetByIdAsync(sent.Id))!.Status);

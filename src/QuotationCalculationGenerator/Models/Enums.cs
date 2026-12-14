@@ -9,6 +9,12 @@ public enum QuotationStatus
     Expired = 4
 }
 
+public static class QuotationStatusExtensions
+{
+    /// <summary>True once the quotation has left Draft: its content is then locked and changes need a new revision.</summary>
+    public static bool IsIssued(this QuotationStatus status) => status != QuotationStatus.Draft;
+}
+
 public enum DiscountType
 {
     Percentage = 0,

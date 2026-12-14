@@ -58,6 +58,20 @@ public partial class QuotationRepository : IQuotationRepository
         var existing = await db.Quotations.Include(q => q.Items).FirstOrDefaultAsync(q => q.Id == quotation.Id)
                        ?? throw new InvalidOperationException($"Quotation {quotation.Id} no longer exists.");
 
+        if (existing.Status.IsIssued())
+        {
+            // An issued quotation is a document the customer already holds: only its status may move on
+            // (e.g. Sent → Approved). Content changes must go through a new revision.
+            if (quotation.Status == QuotationStatus.Draft)
+                throw new InvalidOperationException(
+                    $"{existing.QuotationNumber} has been issued ({existing.Status}) and cannot go back to Draft. Create a new revision instead.");
+
+            existing.Status = quotation.Status;
+            existing.UpdatedAt = quotation.UpdatedAt;
+            await db.SaveChangesAsync();
+            return existing;
+        }
+
         var createdAt = existing.CreatedAt;
         db.Entry(existing).CurrentValues.SetValues(quotation);
         existing.CreatedAt = createdAt;

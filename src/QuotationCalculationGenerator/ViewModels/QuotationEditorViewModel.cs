@@ -63,9 +63,12 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
 
     #region Header
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(PageTitle), nameof(IsSaved))]
-    [NotifyCanExecuteChangedFor(nameof(CreateRevisionCommand))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PageTitle), nameof(IsSaved), nameof(IsLocked), nameof(IsEditable), nameof(LockMessage))]
+    [NotifyCanExecuteChangedFor(nameof(CreateRevisionCommand), nameof(SaveDraftCommand))]
     private int _id;
+
+    // Status as last loaded from / saved to the database. Once it has left Draft the document is locked.
+    private QuotationStatus _savedStatus = QuotationStatus.Draft;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PageTitle))]
     private string _quotationNumber = string.Empty;
@@ -103,6 +106,24 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     public string PageTitle => Id == 0 ? "New Quotation" : $"Edit Quotation {QuotationNumber}";
     public string RevisionLabel => RevisionNumber > 0 ? $"Revision {RevisionNumber}" : "Original";
     public bool IsSaved => Id != 0;
+
+    /// <summary>True for a saved quotation that has been issued (Sent, Approved, …): only its status can change.</summary>
+    public bool IsLocked => Id != 0 && _savedStatus.IsIssued();
+    public bool IsEditable => !IsLocked;
+
+    public string LockMessage => IsLocked
+        ? $"This quotation was issued ({_savedStatus}), so its contents are locked to match the copy your customer has. " +
+          "You can still change its status. To change prices, items or terms, click New Revision."
+        : string.Empty;
+
+    private void SetSavedStatus(QuotationStatus status)
+    {
+        _savedStatus = status;
+        OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(IsEditable));
+        OnPropertyChanged(nameof(LockMessage));
+        SaveDraftCommand.NotifyCanExecuteChanged();
+    }
 
     #endregion
 
@@ -240,6 +261,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         IssueDate = DateTime.Today;
         ValidityDays = _settings.DefaultValidityDays;
         Status = QuotationStatus.Draft;
+        SetSavedStatus(QuotationStatus.Draft);
 
         SelectedCustomer = null;
         ClientCompanyName = string.Empty;
@@ -268,6 +290,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         IssueDate = q.IssueDate;
         ValidityDays = q.ValidityDays;
         Status = q.Status;
+        SetSavedStatus(q.Status);
 
         SelectedCustomer = Customers.FirstOrDefault(c => c.Id == q.CustomerId);
         ClientCompanyName = q.ClientCompanyName;
@@ -339,6 +362,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     [RelayCommand]
     private void AddItem()
     {
+        if (IsLocked) return;
         var item = new QuotationItemViewModel(_calc, OnItemChanged);
         Items.Add(item);
         SelectedItem = item;
@@ -349,6 +373,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     [RelayCommand(CanExecute = nameof(CanAddFromCatalog))]
     private void AddFromCatalog()
     {
+        if (IsLocked) return;
         if (SelectedCatalogItem is null) return;
 
         // If the same catalog item is already on the quotation, bump its quantity instead of duplicating.
@@ -375,6 +400,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     [RelayCommand]
     private void RemoveItem(QuotationItemViewModel? item)
     {
+        if (IsLocked) return;
         item ??= SelectedItem;
         if (item is null) return;
         Items.Remove(item);
@@ -383,6 +409,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     [RelayCommand]
     private void DuplicateItem(QuotationItemViewModel? item)
     {
+        if (IsLocked) return;
         item ??= SelectedItem;
         if (item is null) return;
         var copy = item.Duplicate();
@@ -393,6 +420,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     [RelayCommand]
     private void MoveItemUp(QuotationItemViewModel? item)
     {
+        if (IsLocked) return;
         item ??= SelectedItem;
         if (item is null) return;
         var index = Items.IndexOf(item);
@@ -403,6 +431,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     [RelayCommand]
     private void MoveItemDown(QuotationItemViewModel? item)
     {
+        if (IsLocked) return;
         item ??= SelectedItem;
         if (item is null) return;
         var index = Items.IndexOf(item);
@@ -417,6 +446,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     [RelayCommand]
     private void ClearClient()
     {
+        if (IsLocked) return;
         SelectedCustomer = null;
         ClientCompanyName = string.Empty;
         ClientContactPerson = ClientEmail = ClientPhone = ClientAddress = ClientTaxId = null;
@@ -460,6 +490,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     [RelayCommand(CanExecute = nameof(CanApplyTermsTemplate))]
     private async Task ApplyTermsTemplateAsync()
     {
+        if (IsLocked) return;
         if (SelectedTermsTemplate is null) return;
         if (!string.IsNullOrWhiteSpace(TermsAndConditions) && TermsAndConditions != SelectedTermsTemplate.Content &&
             !await _dialogs.ConfirmAsync("Apply template", $"Replace the current terms with '{SelectedTermsTemplate.Name}'?", "Replace"))
@@ -489,7 +520,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
 
     #region Document commands
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(IsEditable))]
     private Task SaveDraftAsync() => SaveCoreAsync(QuotationStatus.Draft);
 
     [RelayCommand]
@@ -497,6 +528,12 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
 
     private async Task<bool> SaveCoreAsync(QuotationStatus? forceStatus)
     {
+        if (IsLocked && (forceStatus ?? Status) == QuotationStatus.Draft)
+        {
+            await _dialogs.ShowInfoAsync("Quotation is issued",
+                $"{QuotationNumber} has already been issued, so it can't go back to Draft. Click New Revision to make changes.");
+            return false;
+        }
         if (!await ValidateAsync()) return false;
 
         IsBusy = true;
@@ -514,6 +551,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
 
             var saved = await _quotations.SaveAsync(ToEntity());
             Id = saved.Id;
+            SetSavedStatus(saved.Status);
             IsDirty = false;
             StatusMessage = $"Saved {QuotationNumber} ({Status}) at {DateTime.Now:t}";
             return true;
@@ -558,6 +596,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
             QuotationNumber = await _quotations.GenerateNextNumberAsync(_settings.QuotationPrefix, DateTime.Today);
             IssueDate = DateTime.Today;
             Status = QuotationStatus.Draft;
+            SetSavedStatus(QuotationStatus.Draft);
         }
         finally
         {
@@ -591,6 +630,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
             _parentQuotationId = rootId;
             IssueDate = DateTime.Today;
             Status = QuotationStatus.Draft;
+            SetSavedStatus(QuotationStatus.Draft);
         }
         finally
         {

@@ -47,7 +47,7 @@
                 <ui:ProgressRing IsIndeterminate="True" Width="22" Height="22" Margin="0,0,10,0"
                                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <ui:Button Content="Save Draft" Icon="{ui:SymbolIcon Save24}" Margin="0,0,6,0"
-                           ToolTip="Save and set status to Draft" Command="{Binding SaveDraftCommand}" />
+                           ToolTip="Save and set status to Draft (not available once the quotation is issued)" Command="{Binding SaveDraftCommand}" />
                 <ui:Button Content="Save" Icon="{ui:SymbolIcon SaveEdit24}" Appearance="Primary" Margin="0,0,6,0"
                            ToolTip="Save with the selected status (Ctrl+S)" Command="{Binding SaveCommand}" />
                 <ui:Button Content="Clone" Icon="{ui:SymbolIcon Copy24}" Margin="0,0,6,0"
@@ -73,6 +73,16 @@
             <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
                 <StackPanel>
 
+                    <!-- Issued quotations are locked -->
+                    <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8" Background="#EFF6FF"
+                            BorderBrush="#BFDBFE" BorderThickness="1"
+                            Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <DockPanel>
+                            <ui:SymbolIcon Symbol="LockClosed24" Foreground="#1D4ED8" Margin="0,0,10,0" VerticalAlignment="Top" DockPanel.Dock="Left" />
+                            <TextBlock Text="{Binding LockMessage}" TextWrapping="Wrap" Foreground="#1E3A8A" />
+                        </DockPanel>
+                    </Border>
+
                     <!-- Quotation details -->
                     <ui:Card Padding="20" Margin="0,0,0,12">
                         <StackPanel>
@@ -97,11 +107,11 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="Issue date" />
-                                    <DatePicker SelectedDate="{Binding IssueDate}" SelectedDateFormat="Short" />
+                                    <DatePicker SelectedDate="{Binding IssueDate}" SelectedDateFormat="Short" IsEnabled="{Binding IsEditable}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="Valid (days)" />
-                                    <TextBox Text="{Binding ValidityDays, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Text="{Binding ValidityDays, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="Expiry date" />
@@ -118,7 +128,7 @@
                     </ui:Card>
 
                     <!-- Client -->
-                    <ui:Card Padding="20" Margin="0,0,0,12">
+                    <ui:Card Padding="20" Margin="0,0,0,12" IsEnabled="{Binding IsEditable}">
                         <StackPanel>
                             <Grid>
                                 <TextBlock Style="{StaticResource SectionHeader}" Text="Client" />
@@ -179,7 +189,7 @@
                     </ui:Card>
 
                     <!-- Line items -->
-                    <ui:Card Padding="20" Margin="0,0,0,12">
+                    <ui:Card Padding="20" Margin="0,0,0,12" IsEnabled="{Binding IsEditable}">
                         <StackPanel>
                             <Grid Margin="0,0,0,12">
                                 <TextBlock Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center">
@@ -332,7 +342,7 @@
                     </ui:Card>
 
                     <!-- Terms & notes -->
-                    <ui:Card Padding="20" Margin="0,0,0,12">
+                    <ui:Card Padding="20" Margin="0,0,0,12" IsEnabled="{Binding IsEditable}">
                         <StackPanel>
                             <TextBlock Style="{StaticResource SectionHeader}" Text="Terms &amp; Conditions / Notes" />
                             <Grid Margin="0,0,0,8">
@@ -395,9 +405,9 @@
                             </Grid.ColumnDefinitions>
                             <ComboBox Grid.Column="0"
                                       ItemsSource="{helpers:EnumBindingSource {x:Type models:DiscountType}}"
-                                      SelectedItem="{Binding DiscountType}" />
+                                      SelectedItem="{Binding DiscountType}" IsEnabled="{Binding IsEditable}" />
                             <TextBox Grid.Column="2" HorizontalContentAlignment="Right"
-                                     Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                                     Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
                         <Grid Margin="0,0,0,12">
                             <TextBlock Style="{StaticResource SummaryLabel}" Text="Discount amount" />
@@ -430,7 +440,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Tax rate (%)" />
                             <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
-                                     Text="{Binding TaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                                     Text="{Binding TaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
                         <Grid Margin="0,0,0,12">
                             <TextBlock Style="{StaticResource SummaryLabel}" Text="Tax amount" />
@@ -451,7 +461,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Shipping" />
                             <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
-                                     Text="{Binding ShippingFee, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                                     Text="{Binding ShippingFee, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
@@ -460,7 +470,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Other fees" />
                             <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
-                                     Text="{Binding OtherFees, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                                     Text="{Binding OtherFees, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
 
                         <Border Margin="0,8,0,0" Padding="16" CornerRadius="8"
