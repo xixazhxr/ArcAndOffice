@@ -38,6 +38,12 @@
         <GradientStop Color="#211E1B" Offset="0" />
         <GradientStop Color="#141211" Offset="1" />
     </LinearGradientBrush>
+    <!-- Signed-in card: ink with the same warm corner glow as the login panel (orange at about 33% over ink, fading out) -->
+    <RadialGradientBrush x:Key="UserCardBrush" Center="1,0" GradientOrigin="1,0" RadiusX="1.1" RadiusY="1.6">
+        <GradientStop Color="#58280E" Offset="0" />
+        <GradientStop Color="#2A1C13" Offset="0.5" />
+        <GradientStop Color="#141312" Offset="1" />
+    </RadialGradientBrush>
     <SolidColorBrush x:Key="SidebarTextBrush" Color="#E7E0D2" />
     <SolidColorBrush x:Key="SidebarMutedBrush" Color="#A39B8B" />
     <SolidColorBrush x:Key="SidebarHoverBrush" Color="#1AFFFFFF" />

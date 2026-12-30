@@ -89,7 +89,7 @@
 
                 <!-- Who is signed in -->
                 <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="12,10,12,12" CornerRadius="10" BorderThickness="1"
-                        Background="{StaticResource SidebarHoverBrush}"
+                        Background="{StaticResource UserCardBrush}"
                         BorderBrush="{StaticResource SidebarLineBrush}">
                     <StackPanel>
                         <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
