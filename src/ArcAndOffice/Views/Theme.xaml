@@ -122,6 +122,11 @@
     <SolidColorBrush x:Key="CalendarViewBorderBrush" Color="#DDD4C4" />
     <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#8C8475" />
 
+    <!-- Scroll bar thumbs: the brand orange (hover and press use the same lighter and deeper tints as buttons) -->
+    <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#E35205" />
+    <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#F56A1E" />
+    <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#EB5E10" />
+
     <!-- Accent: primary actions, active navigation and selection only -->
     <SolidColorBrush x:Key="AccentButtonBackground" Color="#E35205" />
     <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#E35205" />

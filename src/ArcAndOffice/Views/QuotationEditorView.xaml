@@ -250,7 +250,7 @@
                                     </Style>
                                 </DataGrid.CellStyle>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" IsReadOnly="True" Width="40"
+                                    <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" IsReadOnly="True" Width="54"
                                                         ElementStyle="{StaticResource CenteredCellInset}" />
                                     <DataGridTemplateColumn Header="Item / Description" Width="*" MinWidth="190">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -275,7 +275,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Qty" Width="58" HeaderStyle="{StaticResource RightHeader}">
+                                    <DataGridTemplateColumn Header="Qty" Width="66" HeaderStyle="{StaticResource RightHeader}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Style="{StaticResource GridCellNumberBox}"
@@ -283,7 +283,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Unit" Width="60">
+                                    <DataGridTemplateColumn Header="Unit" Width="70">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Style="{StaticResource GridCellTextBox}"
@@ -291,7 +291,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Unit price" Width="92" HeaderStyle="{StaticResource RightHeader}">
+                                    <DataGridTemplateColumn Header="Unit price" Width="108" HeaderStyle="{StaticResource RightHeader}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Style="{StaticResource GridCellNumberBox}"
@@ -323,7 +323,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Tax %" Width="60" HeaderStyle="{StaticResource RightHeader}">
+                                    <DataGridTemplateColumn Header="Tax %" Width="74" HeaderStyle="{StaticResource RightHeader}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Style="{StaticResource GridCellNumberBox}"

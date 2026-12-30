@@ -124,17 +124,17 @@
 
     <!-- Badge for a DocumentSummary -->
     <DataTemplate x:Key="DocumentStateBadge">
-        <Border Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="4"
+        <Border Padding="8,3" MinWidth="104" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="4"
                 Background="{Binding State, Converter={StaticResource StatusToBrushConverter}}">
-            <TextBlock Text="{Binding StateLabel}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding StateLabel}" Foreground="White" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
         </Border>
     </DataTemplate>
 
     <!-- Status badge used in grids -->
     <DataTemplate x:Key="StatusBadgeTemplate">
-        <Border Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="4"
+        <Border Padding="8,3" MinWidth="104" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="4"
                 Background="{Binding Status, Converter={StaticResource StatusToBrushConverter}}">
-            <TextBlock Text="{Binding Status}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Status}" Foreground="White" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
         </Border>
     </DataTemplate>
 
@@ -196,9 +196,9 @@
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
-                                    <Border x:Name="Badge" CornerRadius="4" Padding="8,3,7,3"
+                                    <Border x:Name="Badge" CornerRadius="4" Padding="8,3,7,3" MinWidth="104"
                                             Background="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ComboBox}, Converter={StaticResource StatusToBrushConverter}}">
-                                        <StackPanel Orientation="Horizontal">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                             <TextBlock Text="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                                        Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             <Path Data="M0,0 L4,4 L8,0" Stroke="White" StrokeThickness="1.5" Margin="7,1,0,0"
@@ -299,6 +299,7 @@
         <Setter Property="ColumnHeaderHeight" Value="40" />
         <!-- WPF-UI sets RowStyle explicitly, which beats an implicit DataGridRow style, so point at ours: its default row draws a 3px selection mark that pushes the selected row (and the whole grid) 3px sideways. -->
         <Setter Property="RowStyle" Value="{DynamicResource {x:Type DataGridRow}}" />
+        <Setter Property="CellStyle" Value="{DynamicResource {x:Type DataGridCell}}" />
         <Setter Property="Background" Value="Transparent" />
         <Style.Resources>
             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent" />
@@ -310,7 +311,7 @@
         <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderThickness" Value="0,0,1,1" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Padding" Value="{StaticResource TableCellPadding}" />
@@ -433,6 +434,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridCell">
                     <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                            BorderThickness="0,0,1,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                             SnapsToDevicePixels="True">
                         <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                           SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
