@@ -50,9 +50,9 @@
                                                 ElementStyle="{StaticResource CenteredCell}" />
                             <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="1.8*"
                                                 ElementStyle="{StaticResource CenteredCell}" />
-                            <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="*"
+                            <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="*" MinWidth="112"
                                                 ElementStyle="{StaticResource CenteredCell}" />
-                            <DataGridTextColumn Header="Tax ID" Binding="{Binding TaxId}" Width="*"
+                            <DataGridTextColumn Header="Tax ID" Binding="{Binding TaxId}" Width="*" MinWidth="112"
                                                 ElementStyle="{StaticResource CenteredCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
