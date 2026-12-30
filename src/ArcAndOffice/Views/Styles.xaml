@@ -295,7 +295,7 @@
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderThickness" Value="1,1,0,0" />
         <Setter Property="ColumnHeaderHeight" Value="40" />
         <!-- WPF-UI sets RowStyle explicitly, which beats an implicit DataGridRow style, so point at ours: its default row draws a 3px selection mark that pushes the selected row (and the whole grid) 3px sideways. -->
         <Setter Property="RowStyle" Value="{DynamicResource {x:Type DataGridRow}}" />
