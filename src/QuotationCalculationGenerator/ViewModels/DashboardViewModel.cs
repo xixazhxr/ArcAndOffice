@@ -3,6 +3,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuotationCalculationGenerator.Data.Repositories;
+using QuotationCalculationGenerator.Helpers;
 using QuotationCalculationGenerator.Models;
 using QuotationCalculationGenerator.Services;
 
@@ -179,6 +180,42 @@ public partial class DashboardViewModel : ObservableObject, INavigationAware
     {
         if (await _dialogs.ConfirmAsync("Export complete", $"Saved to:\n{path}\n\nOpen it now?", "Open", "Close"))
             _dialogs.OpenWithShell(path);
+    }
+
+    /// <summary>Status picked from the dropdown in the grid. Saved straight away (status only, content untouched).</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ChangeStatusAsync(SelectionChangeRequest? request)
+    {
+        if (request?.Item is not Quotation q || request.NewValue is not QuotationStatus status || status == q.Status)
+            return;
+
+        if (q.Status.IsIssued() && status == QuotationStatus.Draft)
+        {
+            await _dialogs.ShowErrorAsync("Cannot go back to Draft",
+                $"{q.QuotationNumber} has been issued ({q.Status}). To change its contents, open it and create a new revision.");
+            ApplyFilter(); // puts the dropdown back to the saved status
+            return;
+        }
+
+        if (!q.Status.IsIssued() &&
+            !await _dialogs.ConfirmAsync("Change status",
+                $"Mark {q.QuotationNumber} as {status}?\n\nOnce it leaves Draft its contents are locked; later changes need a new revision.",
+                $"Mark as {status}"))
+        {
+            ApplyFilter();
+            return;
+        }
+
+        try
+        {
+            await _quotations.UpdateStatusAsync(q.Id, status);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            await _dialogs.ShowErrorAsync("Could not change status", ex.Message);
+            ApplyFilter();
+        }
     }
 
     [RelayCommand]

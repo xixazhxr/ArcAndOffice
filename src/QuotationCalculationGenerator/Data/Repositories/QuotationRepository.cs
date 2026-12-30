@@ -14,6 +14,7 @@ public interface IQuotationRepository
     Task<string> GenerateNextNumberAsync(string prefix, DateTime date);
     Task<(string Number, int Revision, int RootId)> GenerateRevisionNumberAsync(int quotationId);
     Task<int> MarkExpiredAsync();
+    Task UpdateStatusAsync(int id, QuotationStatus status);
 }
 
 public partial class QuotationRepository : IQuotationRepository
@@ -95,6 +96,22 @@ public partial class QuotationRepository : IQuotationRepository
 
         await db.SaveChangesAsync();
         return existing;
+    }
+
+    /// <summary>Changes only the status. An issued quotation can never go back to Draft (same rule as <see cref="SaveAsync"/>).</summary>
+    public async Task UpdateStatusAsync(int id, QuotationStatus status)
+    {
+        await using var db = await _factory.CreateDbContextAsync();
+        var q = await db.Quotations.FirstOrDefaultAsync(x => x.Id == id)
+                ?? throw new InvalidOperationException($"Quotation {id} no longer exists.");
+        if (q.Status == status) return;
+        if (q.Status.IsIssued() && status == QuotationStatus.Draft)
+            throw new InvalidOperationException(
+                $"{q.QuotationNumber} has been issued ({q.Status}) and cannot go back to Draft. Create a new revision instead.");
+
+        q.Status = status;
+        q.UpdatedAt = DateTime.Now;
+        await db.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(int id)

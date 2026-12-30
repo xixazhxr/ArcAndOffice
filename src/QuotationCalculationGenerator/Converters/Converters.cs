@@ -36,6 +36,16 @@ public class StatusToBrushConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
+/// <summary>True when a <see cref="QuotationStatus"/> has left Draft (see <see cref="QuotationStatusExtensions.IsIssued"/>).</summary>
+public class IsIssuedConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is QuotationStatus s && s.IsIssued();
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
 /// <summary>Visible when the value is not null (or not an empty string). Pass "Invert" to flip.</summary>
 public class NullToVisibilityConverter : IValueConverter
 {

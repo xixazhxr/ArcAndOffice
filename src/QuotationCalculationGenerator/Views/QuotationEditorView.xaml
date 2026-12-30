@@ -221,20 +221,20 @@
                                       SelectionMode="Single"
                                       SelectionUnit="FullRow"
                                       HeadersVisibility="Column"
-                                      GridLinesVisibility="Horizontal"
                                       MinHeight="140"
                                       MaxHeight="520"
                                       RowHeight="58"
                                       VerticalScrollBarVisibility="Auto">
                                 <DataGrid.CellStyle>
                                     <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                                        <Setter Property="Padding" Value="{StaticResource TableEditableCellPadding}" />
                                         <Setter Property="IsEnabled"
                                                 Value="{Binding DataContext.IsEditable, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                     </Style>
                                 </DataGrid.CellStyle>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" IsReadOnly="True" Width="30"
-                                                        ElementStyle="{StaticResource CenteredCell}" />
+                                    <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" IsReadOnly="True" Width="40"
+                                                        ElementStyle="{StaticResource CenteredCellInset}" />
                                     <DataGridTemplateColumn Header="Item / Description" Width="*" MinWidth="190">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -258,7 +258,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Qty" Width="58">
+                                    <DataGridTemplateColumn Header="Qty" Width="58" HeaderStyle="{StaticResource RightHeader}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Style="{StaticResource GridCellNumberBox}"
@@ -274,7 +274,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Unit price" Width="92">
+                                    <DataGridTemplateColumn Header="Unit price" Width="92" HeaderStyle="{StaticResource RightHeader}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Style="{StaticResource GridCellNumberBox}"
@@ -306,7 +306,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Tax %" Width="60">
+                                    <DataGridTemplateColumn Header="Tax %" Width="60" HeaderStyle="{StaticResource RightHeader}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Style="{StaticResource GridCellNumberBox}"
@@ -315,10 +315,10 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Line total" Width="110" IsReadOnly="True">
+                                    <DataGridTemplateColumn Header="Line total" Width="120" IsReadOnly="True" HeaderStyle="{StaticResource RightHeader}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Style="{StaticResource RightAlignedCell}" FontWeight="SemiBold">
+                                                <TextBlock Style="{StaticResource RightAlignedCellInset}" FontWeight="SemiBold">
                                                     <TextBlock.Text>
                                                         <MultiBinding StringFormat="{}{0}{1:N2}">
                                                             <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />

@@ -41,7 +41,7 @@
                               SelectedItem="{Binding SelectedItem}"
                               AutoGenerateColumns="False" IsReadOnly="True"
                               CanUserAddRows="False" SelectionMode="Single"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="40">
+                              HeadersVisibility="Column" RowHeight="40">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="100"
                                                 ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
@@ -49,13 +49,14 @@
                                                 ElementStyle="{StaticResource CenteredCell}" />
                             <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="80"
                                                 ElementStyle="{StaticResource CenteredCell}" />
-                            <DataGridTextColumn Header="Unit price" Binding="{Binding UnitPrice, StringFormat=N2}" Width="90"
+                            <DataGridTextColumn Header="Unit price" Binding="{Binding UnitPrice, StringFormat=N2}" Width="90" HeaderStyle="{StaticResource RightHeader}"
                                                 ElementStyle="{StaticResource RightAlignedCell}" />
-                            <DataGridTextColumn Header="Cost" Binding="{Binding CostPrice, StringFormat=N2}" Width="90"
+                            <DataGridTextColumn Header="Cost" Binding="{Binding CostPrice, StringFormat=N2}" Width="90" HeaderStyle="{StaticResource RightHeader}"
                                                 ElementStyle="{StaticResource RightAlignedCell}" />
-                            <DataGridTextColumn Header="Margin" Binding="{Binding MarginPercent, StringFormat={}{0:0.0}%}" Width="72"
+                            <DataGridTextColumn Header="Margin" Binding="{Binding MarginPercent, StringFormat={}{0:0.0}%}" Width="72" HeaderStyle="{StaticResource RightHeader}"
                                                 ElementStyle="{StaticResource RightAlignedCell}" />
-                            <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="62" />
+                            <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="70"
+                                                    HeaderStyle="{StaticResource CenterHeader}" ElementStyle="{StaticResource CenteredCheckCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

@@ -5,6 +5,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:vm="clr-namespace:QuotationCalculationGenerator.ViewModels"
+             xmlns:helpers="clr-namespace:QuotationCalculationGenerator.Helpers"
+             xmlns:models="clr-namespace:QuotationCalculationGenerator.Models"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DashboardViewModel}"
              d:DesignWidth="1100" d:DesignHeight="800">
@@ -129,8 +131,8 @@
                           CanUserDeleteRows="False"
                           SelectionMode="Single"
                           HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal"
-                          RowHeight="44">
+                          RowHeight="44"
+                          BorderThickness="0,0,0,0">
                     <DataGrid.InputBindings>
                         <MouseBinding Gesture="LeftDoubleClick"
                                       Command="{Binding OpenQuotationCommand}"
@@ -146,11 +148,19 @@
                                             ElementStyle="{StaticResource CenteredCell}" />
                         <DataGridTextColumn Header="Client" Binding="{Binding ClientCompanyName}" Width="*"
                                             ElementStyle="{StaticResource CenteredCell}" />
-                        <DataGridTemplateColumn Header="Status" Width="120" SortMemberPath="Status"
-                                                CellTemplate="{StaticResource StatusBadgeTemplate}" />
+                        <DataGridTemplateColumn Header="Status" Width="130" SortMemberPath="Status">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox Style="{StaticResource StatusComboBox}"
+                                              ItemsSource="{helpers:EnumBindingSource {x:Type models:QuotationStatus}}"
+                                              SelectedItem="{Binding Status, Mode=OneWay}"
+                                              helpers:SelectionCommand.Command="{Binding DataContext.ChangeStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Valid Until" Binding="{Binding ExpiryDate, StringFormat=d}" Width="110"
                                             ElementStyle="{StaticResource CenteredCell}" />
-                        <DataGridTemplateColumn Header="Grand Total" Width="150" SortMemberPath="GrandTotal">
+                        <DataGridTemplateColumn Header="Grand Total" Width="150" SortMemberPath="GrandTotal" HeaderStyle="{StaticResource RightHeader}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Style="{StaticResource RightAlignedCell}" FontWeight="SemiBold">

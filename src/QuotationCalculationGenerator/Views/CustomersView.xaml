@@ -42,7 +42,7 @@
                               SelectedItem="{Binding SelectedCustomer}"
                               AutoGenerateColumns="False" IsReadOnly="True"
                               CanUserAddRows="False" SelectionMode="Single"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="40">
+                              HeadersVisibility="Column" RowHeight="40">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="2*"
                                                 ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
