@@ -42,7 +42,7 @@
         <!-- The TitleBar keeps dragging and the window buttons; the brand is drawn over its empty left side.
              The overlay ignores the mouse so the title bar underneath still receives drags and double-clicks. -->
         <ui:TitleBar Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" />
-        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,30,0,0"
                     IsHitTestVisible="False">
             <!-- The logo brushes are dynamic resources, so on the ink sidebar the wordmark is cream. -->
             <StackPanel.Resources>
@@ -72,7 +72,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Sidebar -->
-            <DockPanel Grid.Column="0" Margin="14,8,14,14" LastChildFill="True">
+            <DockPanel Grid.Column="0" Margin="14,32,14,14" LastChildFill="True">
                 <ui:Button DockPanel.Dock="Top"
                            Content="New Quotation"
                            Icon="{ui:SymbolIcon Add24}"
