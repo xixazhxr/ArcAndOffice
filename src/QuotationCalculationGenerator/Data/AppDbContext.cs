@@ -14,6 +14,8 @@ public class AppDbContext : DbContext
     public DbSet<CompanySettings> CompanySettings => Set<CompanySettings>();
     public DbSet<TermsTemplate> TermsTemplates => Set<TermsTemplate>();
 
+    public DbSet<BusinessDocument> Documents => Set<BusinessDocument>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Customer>(e =>
@@ -71,7 +73,40 @@ public class AppDbContext : DbContext
             e.Property(x => x.CurrencySymbol).HasMaxLength(10);
             e.Property(x => x.QuotationPrefix).HasMaxLength(10);
             e.Property(x => x.TaxLabel).HasMaxLength(20);
+            // Defaults here also fill the new columns of a database made by an earlier version.
+            e.Property(x => x.InvoicePrefix).HasMaxLength(10).HasDefaultValue("INV");
+            e.Property(x => x.DeliveryOrderPrefix).HasMaxLength(10).HasDefaultValue("DO");
+            e.Property(x => x.ReceiptPrefix).HasMaxLength(10).HasDefaultValue("OR");
+            e.Property(x => x.CreditNotePrefix).HasMaxLength(10).HasDefaultValue("CN");
+            e.Property(x => x.DefaultPaymentTermDays).HasDefaultValue(30).HasSentinel(-1);
         });
+
+        modelBuilder.Entity<BusinessDocument>(e =>
+        {
+            e.ToTable("Documents");
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Number).HasMaxLength(50);
+            e.HasIndex(x => x.Number).IsUnique();
+            e.Property(x => x.ClientCompanyName).HasMaxLength(200);
+
+            // Restrict: a quotation or invoice that other documents refer to must stay for the audit trail.
+            e.HasOne(x => x.SourceQuotation).WithMany().HasForeignKey(x => x.SourceQuotationId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ParentDocument).WithMany().HasForeignKey(x => x.ParentDocumentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(x => x.Items).WithOne(i => i.Document).HasForeignKey(i => i.DocumentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.TaxLines).WithOne().HasForeignKey(t => t.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<BusinessDocumentItem>(e =>
+        {
+            e.ToTable("DocumentItems");
+            e.Property(x => x.ItemName).IsRequired().HasMaxLength(200);
+            e.Property(x => x.Unit).HasMaxLength(30);
+            e.Property(x => x.DiscountType).HasConversion<string>().HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<DocumentTaxLine>(e => e.ToTable("DocumentTaxLines"));
 
         modelBuilder.Entity<TermsTemplate>(e =>
         {

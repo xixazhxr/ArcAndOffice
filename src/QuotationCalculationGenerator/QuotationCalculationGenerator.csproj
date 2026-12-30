@@ -34,4 +34,8 @@
     <Resource Include="Assets\logo.png" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="QuotationCalculationGenerator.Tests" />
+  </ItemGroup>
+
 </Project>

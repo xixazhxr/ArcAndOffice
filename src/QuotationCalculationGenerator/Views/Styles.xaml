@@ -21,6 +21,12 @@
     <DataTemplate DataType="{x:Type vm:QuotationEditorViewModel}">
         <views:QuotationEditorView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DocumentsViewModel}">
+        <views:DocumentsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DocumentDetailViewModel}">
+        <views:DocumentDetailView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:CustomerViewModel}">
         <views:CustomersView />
     </DataTemplate>
@@ -63,6 +69,7 @@
     </Style>
 
     <Style x:Key="CardValue" TargetType="TextBlock">
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="28" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Margin" Value="0,6,0,2" />
@@ -76,12 +83,21 @@
     </Style>
 
     <Style x:Key="SummaryValue" TargetType="TextBlock">
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
+
+    <!-- Badge for a DocumentSummary -->
+    <DataTemplate x:Key="DocumentStateBadge">
+        <Border Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="4"
+                Background="{Binding State, Converter={StaticResource StatusToBrushConverter}}">
+            <TextBlock Text="{Binding StateLabel}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+        </Border>
+    </DataTemplate>
 
     <!-- Status badge used in grids -->
     <DataTemplate x:Key="StatusBadgeTemplate">
@@ -386,6 +402,7 @@
 
     <!-- Cell text: no extra margin, the cell padding already matches the header padding. -->
     <Style x:Key="RightAlignedCell" TargetType="TextBlock">
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>

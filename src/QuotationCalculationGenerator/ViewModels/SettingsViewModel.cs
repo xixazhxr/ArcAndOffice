@@ -66,6 +66,11 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NumberPreview))] private string _quotationPrefix = "QT";
     [ObservableProperty] private int _defaultValidityDays = 30;
     [ObservableProperty] private string? _defaultTerms;
+    [ObservableProperty] private string _invoicePrefix = "INV";
+    [ObservableProperty] private string _deliveryOrderPrefix = "DO";
+    [ObservableProperty] private string _receiptPrefix = "OR";
+    [ObservableProperty] private string _creditNotePrefix = "CN";
+    [ObservableProperty] private int _defaultPaymentTermDays = 30;
 
     [ObservableProperty] private string? _statusMessage;
 
@@ -104,6 +109,11 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         QuotationPrefix = s.QuotationPrefix;
         DefaultValidityDays = s.DefaultValidityDays;
         DefaultTerms = s.DefaultTerms;
+        InvoicePrefix = s.InvoicePrefix;
+        DeliveryOrderPrefix = s.DeliveryOrderPrefix;
+        ReceiptPrefix = s.ReceiptPrefix;
+        CreditNotePrefix = s.CreditNotePrefix;
+        DefaultPaymentTermDays = s.DefaultPaymentTermDays;
 
         await LoadTemplatesAsync();
     }
@@ -124,6 +134,12 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         if (DefaultValidityDays < 0) errors.Add("• Validity days cannot be negative.");
         if (string.IsNullOrWhiteSpace(QuotationPrefix) || QuotationPrefix.Trim().Contains(' '))
             errors.Add("• Quotation prefix is required and cannot contain spaces.");
+        if (DefaultPaymentTermDays < 0) errors.Add("• Payment terms cannot be negative.");
+        var prefixes = new[] { InvoicePrefix, DeliveryOrderPrefix, ReceiptPrefix, CreditNotePrefix }.Select(CleanPrefix).ToList();
+        if (prefixes.Any(p => p.Length is 0 or > 10 || p.Contains(' ')))
+            errors.Add("• Document prefixes are required, up to 10 characters, without spaces.");
+        else if (prefixes.Distinct().Count() < prefixes.Count)
+            errors.Add("• Each document type needs its own prefix.");
         if (errors.Count > 0)
         {
             await _dialogs.ShowInfoAsync("Please fix the following", string.Join(Environment.NewLine, errors));
@@ -145,12 +161,20 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             CurrencySymbol = string.IsNullOrWhiteSpace(CurrencySymbol) ? CompanySettings.DefaultCurrencySymbol : CurrencySymbol.Trim(),
             QuotationPrefix = QuotationPrefix.Trim().ToUpperInvariant(),
             DefaultValidityDays = DefaultValidityDays,
-            DefaultTerms = DefaultTerms
+            DefaultTerms = DefaultTerms,
+            InvoicePrefix = prefixes[0],
+            DeliveryOrderPrefix = prefixes[1],
+            ReceiptPrefix = prefixes[2],
+            CreditNotePrefix = prefixes[3],
+            DefaultPaymentTermDays = DefaultPaymentTermDays
         });
 
         QuotationPrefix = QuotationPrefix.Trim().ToUpperInvariant();
+        (InvoicePrefix, DeliveryOrderPrefix, ReceiptPrefix, CreditNotePrefix) = (prefixes[0], prefixes[1], prefixes[2], prefixes[3]);
         StatusMessage = $"Settings saved at {DateTime.Now:t}";
     }
+
+    private static string CleanPrefix(string? prefix) => (prefix ?? string.Empty).Trim().ToUpperInvariant();
 
     [RelayCommand]
     private void BrowseLogo()

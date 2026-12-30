@@ -31,13 +31,15 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     private readonly IQuotationExportService _export;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
+    private readonly IDocumentRepository _documents;
 
     private CompanySettings _settings = new();
     private bool _isLoading;
 
     public QuotationEditorViewModel(IQuotationRepository quotations, ICustomerRepository customers,
         ICatalogRepository catalog, ISettingsRepository settingsRepo, ICalculationService calc,
-        IPdfExportService pdf, IQuotationExportService export, IDialogService dialogs, INavigationService navigation)
+        IPdfExportService pdf, IQuotationExportService export, IDialogService dialogs, INavigationService navigation,
+        IDocumentRepository documents)
     {
         _quotations = quotations;
         _customers = customers;
@@ -48,6 +50,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         _export = export;
         _dialogs = dialogs;
         _navigation = navigation;
+        _documents = documents;
 
         Items.CollectionChanged += OnItemsCollectionChanged;
     }
@@ -64,7 +67,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
     #region Header
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PageTitle), nameof(IsSaved), nameof(IsLocked), nameof(IsEditable), nameof(LockMessage))]
-    [NotifyCanExecuteChangedFor(nameof(CreateRevisionCommand), nameof(SaveDraftCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CreateRevisionCommand), nameof(SaveDraftCommand), nameof(CreateInvoiceCommand))]
     private int _id;
 
     // Status as last loaded from / saved to the database. Once it has left Draft the document is locked.
@@ -123,6 +126,7 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(LockMessage));
         SaveDraftCommand.NotifyCanExecuteChanged();
+        CreateInvoiceCommand.NotifyCanExecuteChanged();
     }
 
     #endregion
@@ -667,6 +671,23 @@ public partial class QuotationEditorViewModel : ObservableObject, INavigationAwa
 
         IsDirty = true;
         StatusMessage = $"Revision {revision} of {source} created. Save to keep it.";
+    }
+
+    private bool CanCreateInvoice() => Id != 0 && _savedStatus == QuotationStatus.Approved;
+
+    /// <summary>Drafts an invoice from this approved quotation (or reopens its draft) and shows it.</summary>
+    [RelayCommand(CanExecute = nameof(CanCreateInvoice))]
+    private async Task CreateInvoiceAsync()
+    {
+        try
+        {
+            var invoiceId = await _documents.CreateInvoiceAsync(Id);
+            await _navigation.NavigateToAsync<DocumentDetailViewModel>(invoiceId);
+        }
+        catch (DocumentRuleException ex)
+        {
+            await _dialogs.ShowInfoAsync("Cannot create invoice", ex.Message);
+        }
     }
 
     [RelayCommand]

@@ -6,7 +6,7 @@ using QuotationCalculationGenerator.Models;
 
 namespace QuotationCalculationGenerator.Converters;
 
-/// <summary>Maps a <see cref="QuotationStatus"/> to a badge background brush.</summary>
+/// <summary>Maps a <see cref="QuotationStatus"/> or <see cref="DocumentState"/> to a badge background brush.</summary>
 public class StatusToBrushConverter : IValueConverter
 {
     private static SolidColorBrush Brush(string hex)
@@ -16,11 +16,12 @@ public class StatusToBrushConverter : IValueConverter
         return b;
     }
 
-    private static readonly SolidColorBrush Draft = Brush("#6B7280");
-    private static readonly SolidColorBrush Sent = Brush("#2563EB");
-    private static readonly SolidColorBrush Approved = Brush("#16A34A");
-    private static readonly SolidColorBrush Rejected = Brush("#DC2626");
-    private static readonly SolidColorBrush Expired = Brush("#D97706");
+    private static readonly SolidColorBrush Draft = Brush("#5F6673");
+    private static readonly SolidColorBrush Issued = Brush("#141312");
+    private static readonly SolidColorBrush Sent = Brush("#A85408");
+    private static readonly SolidColorBrush Approved = Brush("#2E6B3E");
+    private static readonly SolidColorBrush Rejected = Brush("#B3261E");
+    private static readonly SolidColorBrush Expired = Brush("#7A5C3E");
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
@@ -29,6 +30,11 @@ public class StatusToBrushConverter : IValueConverter
         QuotationStatus.Approved => Approved,
         QuotationStatus.Rejected => Rejected,
         QuotationStatus.Expired => Expired,
+        DocumentState.Issued => Issued,
+        DocumentState.Paid => Approved,
+        DocumentState.Unpaid or DocumentState.PartlyPaid => Sent,
+        DocumentState.Overdue => Rejected,
+        DocumentState.Voided => Expired,
         _ => Draft
     };
 

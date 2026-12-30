@@ -14,16 +14,39 @@ public interface IPdfExportService
 
     /// <summary>Renders the quotation to a temporary file and returns its path.</summary>
     string CreatePreview(Quotation quotation, CompanySettings company);
+
+    /// <summary>Renders an invoice, delivery order, receipt or credit note (with its lines loaded).</summary>
+    void Export(DocumentSummary document, CompanySettings company, string filePath);
+    string CreatePreview(DocumentSummary document, CompanySettings company);
 }
 
 public class PdfExportService : IPdfExportService
 {
     public void Export(Quotation quotation, CompanySettings company, string filePath)
     {
-        new QuotationDocument(quotation, company).GeneratePdf(filePath);
+        new DocumentLayout(new PrintModelFactory(company).From(quotation), company).GeneratePdf(filePath);
+    }
+
+    public void Export(DocumentSummary document, CompanySettings company, string filePath)
+    {
+        new DocumentLayout(new PrintModelFactory(company).From(document), company).GeneratePdf(filePath);
     }
 
     public string CreatePreview(Quotation quotation, CompanySettings company)
+    {
+        var path = PreviewPath(quotation.QuotationNumber);
+        Export(quotation, company, path);
+        return path;
+    }
+
+    public string CreatePreview(DocumentSummary document, CompanySettings company)
+    {
+        var path = PreviewPath(document.Document.Number ?? $"{document.TypeLabel} draft");
+        Export(document, company, path);
+        return path;
+    }
+
+    private static string PreviewPath(string name)
     {
         var dir = Path.Combine(Path.GetTempPath(), "QuotationCalculationGenerator", "Preview");
         Directory.CreateDirectory(dir);
@@ -34,44 +57,42 @@ public class PdfExportService : IPdfExportService
             try { File.Delete(old); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
-        var safeName = string.Concat(quotation.QuotationNumber.Split(Path.GetInvalidFileNameChars()));
-        var path = Path.Combine(dir, $"{safeName}_preview_{DateTime.Now:HHmmss}.pdf");
-        Export(quotation, company, path);
-        return path;
+        var safeName = string.Concat(name.Split(Path.GetInvalidFileNameChars()));
+        return Path.Combine(dir, $"{safeName}_preview_{DateTime.Now:HHmmss}.pdf");
     }
 }
 
-/// <summary>QuestPDF layout for a quotation.</summary>
-internal sealed class QuotationDocument : IDocument
+/// <summary>QuestPDF layout shared by every document type. White paper and black ink; orange is only a thin rule.</summary>
+internal sealed class DocumentLayout : IDocument
 {
-    private const string Accent = "#1F4E79";
-    private const string AccentLight = "#EAF1F8";
-    private const string Muted = "#6B7280";
-    private const string Border = "#D1D5DB";
+    private const string Ink = "#141312";
+    private const string Rule = "#E85D1A";
+    private const string Tint = "#F7F5F1";
+    private const string Muted = "#5C5750";
+    private const string Border = "#D6D1C8";
+    private const string StampColor = "#B3261E";
 
-    private readonly Quotation _q;
+    private readonly PrintModel _m;
     private readonly CompanySettings _c;
-    private readonly QuotationTotals _totals;
+    private readonly PrintModelFactory _format;
     private readonly CultureInfo _culture = CultureInfo.CurrentCulture;
 
-    public QuotationDocument(Quotation quotation, CompanySettings company)
+    public DocumentLayout(PrintModel model, CompanySettings company)
     {
-        _q = quotation;
+        _m = model;
         _c = company;
-        // Recalculated from the line data so the PDF can show tax per rate.
-        _totals = new CalculationService().CalculateTotals(quotation);
+        _format = new PrintModelFactory(company);
     }
 
     public DocumentMetadata GetMetadata() => new()
     {
-        Title = $"Quotation {_q.QuotationNumber}",
+        Title = $"{_m.Title} {_m.Number}",
         Author = _c.CompanyName,
         Creator = "Quotation Calculation Generator"
     };
 
-    private string Money(decimal value) => $"{_c.CurrencySymbol}{value.ToString("N2", _culture)}";
-    private string Num(decimal value) => value.ToString("0.##", _culture);
-    private string Date(DateTime d) => d.ToString("dd MMM yyyy", _culture);
+    private string Money(decimal value) => _format.Money(value);
+    private string Num(decimal value) => _format.Number(value);
 
     public void Compose(IDocumentContainer container)
     {
@@ -80,7 +101,7 @@ internal sealed class QuotationDocument : IDocument
             page.Size(PageSizes.A4);
             page.Margin(36);
             page.PageColor(Colors.White);
-            page.DefaultTextStyle(x => x.FontSize(9.5f).FontFamily("Lato") /* bundled with QuestPDF: identical output on every machine */.FontColor("#111827"));
+            page.DefaultTextStyle(x => x.FontSize(9.5f).FontFamily("Lato") /* bundled with QuestPDF: identical output on every machine */.FontColor(Ink));
 
             page.Header().Element(ComposeHeader);
             page.Content().PaddingVertical(14).Element(ComposeContent);
@@ -105,7 +126,7 @@ internal sealed class QuotationDocument : IDocument
 
                     inner.RelativeItem().Column(c =>
                     {
-                        c.Item().Text(_c.CompanyName).FontSize(14).Bold().FontColor(Accent);
+                        c.Item().Text(_c.CompanyName).FontSize(14).Bold().FontColor(Ink);
                         if (!string.IsNullOrWhiteSpace(_c.Address)) c.Item().Text(_c.Address).FontColor(Muted);
                         var contact = string.Join("  |  ", new[] { _c.Phone, _c.Email, _c.Website }.Where(s => !string.IsNullOrWhiteSpace(s)));
                         if (contact.Length > 0) c.Item().Text(contact).FontColor(Muted);
@@ -113,10 +134,11 @@ internal sealed class QuotationDocument : IDocument
                     });
                 });
 
-                // Quotation meta block
+                // Document meta block
                 row.ConstantItem(190).Column(c =>
                 {
-                    c.Item().AlignRight().Text("QUOTATION").FontSize(22).Bold().FontColor(Accent);
+                    c.Item().AlignRight().Text(_m.Title).FontSize(_m.Title.Length > 10 ? 16 : 22).Bold();
+                    if (_m.Stamp is not null) c.Item().AlignRight().Text(_m.Stamp).Bold().FontColor(StampColor);
                     c.Item().PaddingTop(4).AlignRight().Table(t =>
                     {
                         t.ColumnsDefinition(cd => { cd.RelativeColumn(); cd.RelativeColumn(1.3f); });
@@ -125,15 +147,12 @@ internal sealed class QuotationDocument : IDocument
                             t.Cell().AlignRight().PaddingRight(6).Text(label).FontColor(Muted);
                             t.Cell().AlignRight().Text(value).SemiBold();
                         }
-                        Meta("Quotation #", _q.QuotationNumber);
-                        Meta("Issue date", Date(_q.IssueDate));
-                        Meta("Valid until", Date(_q.ExpiryDate));
-                        Meta("Status", _q.Status.ToString());
+                        foreach (var (label, value) in _m.Meta) Meta(label, value);
                     });
                 });
             });
 
-            col.Item().PaddingTop(10).LineHorizontal(1.5f).LineColor(Accent);
+            col.Item().PaddingTop(10).LineHorizontal(1.5f).LineColor(Rule);
         });
     }
 
@@ -144,52 +163,54 @@ internal sealed class QuotationDocument : IDocument
             col.Spacing(14);
 
             // Bill to
-            col.Item().Background(AccentLight).Padding(10).Column(c =>
+            col.Item().Background(Tint).Padding(10).Column(c =>
             {
-                c.Item().Text("QUOTATION FOR").FontSize(8).Bold().FontColor(Accent);
-                c.Item().PaddingTop(2).Text(string.IsNullOrWhiteSpace(_q.ClientCompanyName) ? "-" : _q.ClientCompanyName).FontSize(11).Bold();
-                if (!string.IsNullOrWhiteSpace(_q.ClientContactPerson)) c.Item().Text($"Attn: {_q.ClientContactPerson}");
-                if (!string.IsNullOrWhiteSpace(_q.ClientAddress)) c.Item().Text(_q.ClientAddress);
-                var contact = string.Join("  |  ", new[] { _q.ClientPhone, _q.ClientEmail }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                c.Item().Text(_m.PartyCaption).FontSize(8).Bold().FontColor(Ink);
+                c.Item().PaddingTop(2).Text(string.IsNullOrWhiteSpace(_m.ClientName) ? "-" : _m.ClientName).FontSize(11).Bold();
+                if (!string.IsNullOrWhiteSpace(_m.ClientContact)) c.Item().Text($"Attn: {_m.ClientContact}");
+                if (!string.IsNullOrWhiteSpace(_m.ClientAddress)) c.Item().Text(_m.ClientAddress);
+                var contact = string.Join("  |  ", new[] { _m.ClientPhone, _m.ClientEmail }.Where(s => !string.IsNullOrWhiteSpace(s)));
                 if (contact.Length > 0) c.Item().Text(contact).FontColor(Muted);
-                if (!string.IsNullOrWhiteSpace(_q.ClientTaxId)) c.Item().Text($"Tax ID: {_q.ClientTaxId}").FontColor(Muted);
+                if (!string.IsNullOrWhiteSpace(_m.ClientTaxId)) c.Item().Text($"Tax ID: {_m.ClientTaxId}").FontColor(Muted);
             });
 
-            col.Item().Element(ComposeItemsTable);
-            col.Item().Element(ComposeTotals);
+            if (_m.Details.Count > 0) col.Item().Element(ComposeDetails);
+            if (_m.Lines.Count > 0) col.Item().Element(ComposeItemsTable);
+            if (_m.GrandTotal is not null) col.Item().Element(ComposeTotals);
 
-            if (!string.IsNullOrWhiteSpace(_q.Notes))
+            if (!string.IsNullOrWhiteSpace(_m.Notes))
             {
                 col.Item().Column(c =>
                 {
-                    c.Item().Text("Notes").Bold().FontColor(Accent);
-                    c.Item().PaddingTop(3).Text(_q.Notes);
+                    c.Item().Text(_m.NotesCaption).Bold().FontColor(Ink);
+                    c.Item().PaddingTop(3).Text(_m.Notes);
                 });
             }
 
-            if (!string.IsNullOrWhiteSpace(_q.TermsAndConditions))
+            if (!string.IsNullOrWhiteSpace(_m.Terms))
             {
                 col.Item().Column(c =>
                 {
-                    c.Item().Text("Terms & Conditions").Bold().FontColor(Accent);
-                    c.Item().PaddingTop(3).Text(_q.TermsAndConditions).FontSize(8.5f);
+                    c.Item().Text("Terms & Conditions").Bold().FontColor(Ink);
+                    c.Item().PaddingTop(3).Text(_m.Terms).FontSize(8.5f);
                 });
             }
 
-            if (!string.IsNullOrWhiteSpace(_c.BankAccountDetails))
+            if (_m.ShowBankDetails && !string.IsNullOrWhiteSpace(_c.BankAccountDetails))
             {
                 col.Item().ShowEntire().Border(0.75f).BorderColor(Border).Padding(8).Column(c =>
                 {
-                    c.Item().Text("Payment / Bank Details").Bold().FontColor(Accent);
+                    c.Item().Text("Payment / Bank Details").Bold().FontColor(Ink);
                     c.Item().PaddingTop(3).Text(_c.BankAccountDetails).FontSize(8.5f);
                 });
             }
 
             col.Item().PaddingTop(20).ShowEntire().Row(row =>
             {
-                row.RelativeItem().Element(c => Signature(c, $"For {_c.CompanyName}"));
+                row.RelativeItem().Element(c => Signature(c, _m.SignatureLeft));
                 row.ConstantItem(40);
-                row.RelativeItem().Element(c => Signature(c, "Accepted by (signature, name & date)"));
+                if (_m.SignatureRight is { } right) row.RelativeItem().Element(c => Signature(c, right));
+                else row.RelativeItem();
             });
         });
     }
@@ -204,10 +225,24 @@ internal sealed class QuotationDocument : IDocument
         });
     }
 
+    private void ComposeDetails(IContainer container)
+    {
+        container.Column(col =>
+        {
+            foreach (var (label, value) in _m.Details)
+                col.Item().BorderBottom(0.5f).BorderColor(Border).PaddingVertical(6).Row(r =>
+                {
+                    r.ConstantItem(130).Text(label).FontColor(Muted);
+                    r.RelativeItem().Text(value).SemiBold();
+                });
+        });
+    }
+
     private void ComposeItemsTable(IContainer container)
     {
-        var hasDiscounts = _q.Items.Any(i => i.DiscountValue > 0);
-        var hasTax = _q.Items.Any(i => i.TaxRate > 0);
+        var prices = _m.ShowPrices;
+        var hasDiscounts = prices && _m.Lines.Any(i => i.DiscountValue > 0);
+        var hasTax = prices && _m.Lines.Any(i => i.TaxRate > 0);
 
         container.Table(table =>
         {
@@ -217,41 +252,41 @@ internal sealed class QuotationDocument : IDocument
                 cd.RelativeColumn(4);       // item
                 cd.RelativeColumn(1.1f);    // qty
                 cd.RelativeColumn(1.1f);    // unit
-                cd.RelativeColumn(1.6f);    // unit price
+                if (prices) cd.RelativeColumn(1.6f); // unit price
                 if (hasDiscounts) cd.RelativeColumn(1.3f); // discount
                 if (hasTax) cd.RelativeColumn(1f);         // tax %
-                cd.RelativeColumn(1.8f);    // total
+                if (prices) cd.RelativeColumn(1.8f); // total
             });
 
             table.Header(h =>
             {
-                IContainer Head(IContainer c) => c.Background(Accent).PaddingVertical(5).PaddingHorizontal(4);
+                IContainer Head(IContainer c) => c.Background(Ink).PaddingVertical(5).PaddingHorizontal(4);
                 h.Cell().Element(Head).Text("#").FontColor(Colors.White).Bold();
                 h.Cell().Element(Head).Text("Item / Description").FontColor(Colors.White).Bold();
                 h.Cell().Element(Head).AlignRight().Text("Qty").FontColor(Colors.White).Bold();
                 h.Cell().Element(Head).Text("Unit").FontColor(Colors.White).Bold();
-                h.Cell().Element(Head).AlignRight().Text("Unit Price").FontColor(Colors.White).Bold();
+                if (prices) h.Cell().Element(Head).AlignRight().Text("Unit Price").FontColor(Colors.White).Bold();
                 if (hasDiscounts) h.Cell().Element(Head).AlignRight().Text("Discount").FontColor(Colors.White).Bold();
                 if (hasTax) h.Cell().Element(Head).AlignRight().Text($"{_c.GetTaxLabel()} %").FontColor(Colors.White).Bold();
-                h.Cell().Element(Head).AlignRight().Text("Amount").FontColor(Colors.White).Bold();
+                if (prices) h.Cell().Element(Head).AlignRight().Text("Amount").FontColor(Colors.White).Bold();
             });
 
             var index = 1;
-            foreach (var item in _q.Items.OrderBy(i => i.SortOrder))
+            foreach (var item in _m.Lines)
             {
-                var zebra = index % 2 == 0 ? "#F9FAFB" : "#FFFFFF";
+                var zebra = index % 2 == 0 ? "#FBFAF8" : "#FFFFFF";
                 IContainer Cell(IContainer c) => c.Background(zebra).BorderBottom(0.5f).BorderColor(Border).PaddingVertical(5).PaddingHorizontal(4);
 
                 table.Cell().Element(Cell).Text(index.ToString(_culture));
                 table.Cell().Element(Cell).Column(c =>
                 {
-                    c.Item().Text(item.ItemName).SemiBold();
+                    c.Item().Text(item.Name).SemiBold();
                     if (!string.IsNullOrWhiteSpace(item.Description))
                         c.Item().Text(item.Description).FontSize(8).FontColor(Muted);
                 });
                 table.Cell().Element(Cell).AlignRight().Text(Num(item.Quantity));
                 table.Cell().Element(Cell).Text(item.Unit);
-                table.Cell().Element(Cell).AlignRight().Text(Money(item.UnitPrice));
+                if (prices) table.Cell().Element(Cell).AlignRight().Text(Money(item.UnitPrice));
                 if (hasDiscounts)
                 {
                     var disc = item.DiscountValue <= 0 ? "-"
@@ -260,7 +295,7 @@ internal sealed class QuotationDocument : IDocument
                 }
                 if (hasTax)
                     table.Cell().Element(Cell).AlignRight().Text(item.TaxRate > 0 ? $"{Num(item.TaxRate)}%" : "-");
-                table.Cell().Element(Cell).AlignRight().Text(Money(item.LineTotal)).SemiBold();
+                if (prices) table.Cell().Element(Cell).AlignRight().Text(Money(item.Total)).SemiBold();
                 index++;
             }
         });
@@ -270,32 +305,18 @@ internal sealed class QuotationDocument : IDocument
     {
         container.ShowEntire().AlignRight().Width(300).Column(col =>
         {
-            void Line(string label, string value, bool emphasise = false)
-            {
+            foreach (var (label, value) in _m.Totals)
                 col.Item().PaddingVertical(2).Row(r =>
                 {
-                    var l = r.RelativeItem().Text(label);
-                    var v = r.ConstantItem(110).AlignRight().Text(value);
-                    if (emphasise) { l.Bold(); v.Bold(); }
-                    else l.FontColor(Muted);
+                    r.RelativeItem().Text(label).FontColor(Muted);
+                    r.ConstantItem(110).AlignRight().Text(value);
                 });
-            }
 
-            Line("Subtotal", Money(_q.Subtotal));
-            if (_q.DiscountAmount > 0)
+            var (totalLabel, total) = _m.GrandTotal!.Value;
+            col.Item().PaddingTop(4).Background(Ink).Padding(6).Row(r =>
             {
-                var label = _q.DiscountType == DiscountType.Percentage ? $"Discount ({Num(_q.DiscountValue)}%)" : "Discount";
-                Line(label, "-" + Money(_q.DiscountAmount));
-            }
-            if (_q.ShippingFee != 0) Line("Shipping", Money(_q.ShippingFee));
-            if (_q.OtherFees != 0) Line("Other fees", Money(_q.OtherFees));
-            foreach (var t in _totals.TaxBreakdown)
-                Line($"{_c.GetTaxLabel()} {Num(t.Rate)}% on {Money(t.TaxableAmount)}", Money(t.TaxAmount));
-
-            col.Item().PaddingTop(4).Background(Accent).Padding(6).Row(r =>
-            {
-                r.RelativeItem().Text("GRAND TOTAL").FontColor(Colors.White).Bold();
-                r.ConstantItem(120).AlignRight().Text(Money(_q.GrandTotal)).FontColor(Colors.White).Bold().FontSize(11);
+                r.RelativeItem().Text(totalLabel).FontColor(Colors.White).Bold();
+                r.ConstantItem(120).AlignRight().Text(total).FontColor(Colors.White).Bold().FontSize(11);
             });
         });
     }
@@ -304,7 +325,7 @@ internal sealed class QuotationDocument : IDocument
     {
         container.BorderTop(0.5f).BorderColor(Border).PaddingTop(4).Row(row =>
         {
-            row.RelativeItem().Text($"{_c.CompanyName}  ·  {_q.QuotationNumber}").FontSize(8).FontColor(Muted);
+            row.RelativeItem().Text($"{_c.CompanyName}  ·  {_m.Number}").FontSize(8).FontColor(Muted);
             row.RelativeItem().AlignRight().Text(t =>
             {
                 t.DefaultTextStyle(s => s.FontSize(8).FontColor(Muted));

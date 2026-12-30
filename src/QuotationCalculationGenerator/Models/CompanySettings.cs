@@ -25,6 +25,23 @@ public class CompanySettings
     public string GetTaxLabel() => string.IsNullOrWhiteSpace(TaxLabel) ? "Tax" : TaxLabel.Trim();
     public string CurrencySymbol { get; set; } = DefaultCurrencySymbol;
     public string QuotationPrefix { get; set; } = "QT";
+    public string InvoicePrefix { get; set; } = "INV";
+    public string DeliveryOrderPrefix { get; set; } = "DO";
+    public string ReceiptPrefix { get; set; } = "OR";
+    public string CreditNotePrefix { get; set; } = "CN";
+
+    /// <summary>Days from the invoice date until payment is due.</summary>
+    public int DefaultPaymentTermDays { get; set; } = 30;
+
+    public string GetPrefix(DocumentType type) => type switch
+    {
+        DocumentType.Invoice => InvoicePrefix,
+        DocumentType.DeliveryOrder => DeliveryOrderPrefix,
+        DocumentType.Receipt => ReceiptPrefix,
+        DocumentType.CreditNote => CreditNotePrefix,
+        _ => throw new ArgumentOutOfRangeException(nameof(type))
+    };
+
     public int DefaultValidityDays { get; set; } = 30;
     public string? DefaultTerms { get; set; }
 }

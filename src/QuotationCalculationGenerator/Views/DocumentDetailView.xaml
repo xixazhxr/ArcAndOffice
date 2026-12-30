@@ -1,0 +1,344 @@
+<UserControl x:Class="QuotationCalculationGenerator.Views.DocumentDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:QuotationCalculationGenerator.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DocumentDetailViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="S" Command="{Binding SaveCommand}" />
+        <KeyBinding Modifiers="Ctrl" Key="P" Command="{Binding PreviewCommand}" />
+    </UserControl.InputBindings>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="0,0,0,16">
+            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                <ui:Button Content="Delete Draft" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,6,0" Visibility="{Binding IsDraft, Converter={StaticResource BoolToVisibilityConverter}}" Command="{Binding DeleteCommand}" />
+                <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Margin="0,0,6,0" Visibility="{Binding IsDraft, Converter={StaticResource BoolToVisibilityConverter}}" Command="{Binding SaveCommand}" />
+                <ui:Button Content="Delivery Order" Icon="{ui:SymbolIcon VehicleTruckProfile24}" Margin="0,0,6,0" Visibility="{Binding IsOpenInvoice, Converter={StaticResource BoolToVisibilityConverter}}" Command="{Binding CreateDeliveryOrderCommand}" />
+                <ui:Button Content="Credit Note" Icon="{ui:SymbolIcon ArrowUndo24}" Margin="0,0,6,0" Visibility="{Binding IsOpenInvoice, Converter={StaticResource BoolToVisibilityConverter}}" Command="{Binding CreateCreditNoteCommand}" />
+                <ui:Button Content="Preview" Icon="{ui:SymbolIcon Eye24}" Margin="0,0,6,0"  Command="{Binding PreviewCommand}" />
+                <ui:Button Content="Export PDF" Icon="{ui:SymbolIcon ArrowExportLtr24}" Margin="0,0,6,0"  Command="{Binding ExportCommand}" />
+                <ui:Button Content="Issue" Icon="{ui:SymbolIcon Checkmark24}" Margin="0,0,6,0" Appearance="Primary" ToolTip="Give it a number and lock it" Visibility="{Binding IsDraft, Converter={StaticResource BoolToVisibilityConverter}}" Command="{Binding IssueCommand}" />
+            </WrapPanel>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <ui:Button Icon="{ui:SymbolIcon ArrowLeft24}" ToolTip="Back to documents" Padding="6" Margin="0,0,12,0"
+                               VerticalAlignment="Center" Command="{Binding BackCommand}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Title}" />
+                    <ContentControl Margin="12,0,0,0" VerticalAlignment="Center" Focusable="False" Content="{Binding Summary}"
+                                    ContentTemplate="{StaticResource DocumentStateBadge}" Visibility="{Binding IsLoaded, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <Border Margin="8,0,0,0" Padding="8,2" CornerRadius="10" VerticalAlignment="Center"
+                            Background="{StaticResource AttentionBackgroundBrush}" Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="Unsaved changes" FontSize="12" Foreground="{StaticResource AttentionTextBrush}" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Style="{StaticResource PageSubtitle}" Margin="44,2,0,0" Text="{Binding Subtitle}" />
+                <TextBlock Style="{StaticResource PageSubtitle}" Margin="44,2,0,0" Text="{Binding StatusMessage}"
+                           Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibilityConverter}}" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="320" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                <StackPanel>
+                    <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8" BorderThickness="1"
+                            Background="{StaticResource NoticeBackgroundBrush}" BorderBrush="{StaticResource NoticeBorderBrush}"
+                            Visibility="{Binding VoidNotice, Converter={StaticResource NullToVisibilityConverter}}">
+                        <TextBlock Text="{Binding VoidNotice}" TextWrapping="Wrap" />
+                    </Border>
+
+                    <ui:Card Padding="20" Margin="0,0,0,12">
+                        <StackPanel>
+                            <UniformGrid Rows="1" Margin="0,0,-12,0">
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Date" />
+                                    <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding IssueDate}" IsEnabled="{Binding IsDraft}" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding IsInvoice, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,0,12,10">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Due date" />
+                                    <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding DueDate}" IsEnabled="{Binding IsDraft}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding ReferenceLabel}" />
+                                    <TextBox Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsDraft}" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding NotesLabel}" />
+                            <TextBox Style="{StaticResource MultilineTextBox}" Height="64" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsDraft}" />
+                        </StackPanel>
+                    </ui:Card>
+
+                    <ui:Card Padding="20" Margin="0,0,0,12" Visibility="{Binding HasLines, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="Items" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Margin="0,-6,0,10" Visibility="{Binding CanEditQuantities, Converter={StaticResource BoolToVisibilityConverter}}"
+                                       Text="Change the quantities, or enter 0 to leave an item out. Amounts update when you save." />
+                            <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      CanUserDeleteRows="False" CanUserSortColumns="False" HeadersVisibility="Column" MinRowHeight="44">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Item" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding ItemName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Description}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                               Visibility="{Binding Description, Converter={StaticResource NullToVisibilityConverter}}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Qty" Width="90" HeaderStyle="{StaticResource RightHeader}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Style="{StaticResource GridCellNumberBox}" VerticalAlignment="Center"
+                                                         IsReadOnly="{Binding DataContext.CanEditQuantities, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBooleanConverter}}"
+                                                         Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Unit" Binding="{Binding UnitText}" Width="120" ElementStyle="{StaticResource CenteredCell}" />
+                                    <DataGridTemplateColumn Header="Unit price" Width="110" SortMemberPath="UnitPrice" HeaderStyle="{StaticResource RightHeader}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource RightAlignedCell}" Visibility="{Binding UnitPrice, Converter={StaticResource NullToVisibilityConverter}}">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                            <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                            <Binding Path="UnitPrice" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Tax %" Binding="{Binding TaxRate, StringFormat=0.##}" Width="70" ElementStyle="{StaticResource CenteredCell}" />
+                                    <DataGridTemplateColumn Header="Amount" Width="120" SortMemberPath="LineTotal" HeaderStyle="{StaticResource RightHeader}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource RightAlignedCell}" Visibility="{Binding LineTotal, Converter={StaticResource NullToVisibilityConverter}}">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                            <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                            <Binding Path="LineTotal" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </ui:Card>
+
+                    <ui:Card Padding="20" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding RelatedTitle}" />
+                            <TextBlock Style="{StaticResource CardCaption}" Text="None yet."
+                                       Visibility="{Binding Related.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
+                            <ItemsControl ItemsSource="{Binding Related}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150" />
+                                                <ColumnDefinition Width="140" />
+                                                <ColumnDefinition Width="100" />
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Style="{StaticResource CenteredCell}" FontWeight="SemiBold" Text="{Binding NumberText}" />
+                                            <TextBlock Grid.Column="1" Style="{StaticResource CenteredCell}" Text="{Binding TypeLabel}" />
+                                            <TextBlock Grid.Column="2" Style="{StaticResource CenteredCell}" Text="{Binding Document.IssueDate, StringFormat=d}" />
+                                            <ContentControl Grid.Column="3" Content="{Binding}" ContentTemplate="{StaticResource DocumentStateBadge}" VerticalAlignment="Center" Focusable="False" />
+                                            <TextBlock Style="{StaticResource RightAlignedCell}" Grid.Column="4" Margin="0,0,12,0" Visibility="{Binding DisplayAmount, Converter={StaticResource NullToVisibilityConverter}}">
+                                                <TextBlock.Text>
+                                                    <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                        <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                        <Binding Path="DisplayAmount" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                            <ui:Button Grid.Column="5" Content="Open" Command="{Binding DataContext.OpenRelatedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ui:Card>
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <ui:Card Padding="20" Margin="0,0,0,12" Visibility="{Binding HasMoney, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="Summary" />
+                            <StackPanel Visibility="{Binding HasTotals, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource SummaryLabel}" Text="Subtotal" />
+                                    <TextBlock Style="{StaticResource SummaryValue}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="Document.Subtotal" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource SummaryLabel}" Text="Discount" />
+                                    <TextBlock Style="{StaticResource SummaryValue}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="Document.DiscountAmount" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Margin="0,0,0,8" Visibility="{Binding IsCreditDraft, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                                    <TextBlock Style="{StaticResource SummaryLabel}" Text="Shipping" />
+                                    <TextBlock Style="{StaticResource SummaryValue}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="Document.ShippingFee" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Margin="0,0,0,8" Visibility="{Binding IsCreditDraft, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                                    <TextBlock Style="{StaticResource SummaryLabel}" Text="Other fees" />
+                                    <TextBlock Style="{StaticResource SummaryValue}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="Document.OtherFees" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                                <StackPanel Visibility="{Binding IsCreditDraft, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <StackPanel Margin="0,0,0,10">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Shipping to credit" />
+                                        <TextBox Text="{Binding ShippingFee, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,0,10">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Other fees to credit" />
+                                        <TextBox Text="{Binding OtherFees, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource SummaryLabel}" Text="{Binding TaxLabel}" />
+                                    <TextBlock Style="{StaticResource SummaryValue}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="Document.TaxAmount" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                                <Separator Margin="0,4,0,12" />
+                            </StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Style="{StaticResource SummaryLabel}" Text="Total" />
+                                <TextBlock Style="{StaticResource SummaryValue}">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="{}{0}{1:N2}">
+                                            <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                            <Binding Path="Document.GrandTotal" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
+                            <StackPanel Visibility="{Binding IsOpenInvoice, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource SummaryLabel}" Text="Paid" />
+                                    <TextBlock Style="{StaticResource SummaryValue}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="Summary.Paid" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource SummaryLabel}" Text="Credited" />
+                                    <TextBlock Style="{StaticResource SummaryValue}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="Summary.Credited" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource SummaryLabel}" Text="Balance" />
+                                    <TextBlock Style="{StaticResource SummaryValue}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="Summary.Balance" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </ui:Card>
+
+                    <ui:Card Padding="20" Margin="0,0,0,12" Visibility="{Binding CanReceivePayment, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="Record payment" />
+                            <StackPanel Margin="0,0,0,10">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Amount received" />
+                                <TextBox Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" HorizontalContentAlignment="Right" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,10">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Date received" />
+                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding PaymentDate}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,10">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Method" />
+                                <ComboBox ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding PaymentMethod}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,10">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Bank / DuitNow reference" />
+                                <TextBox Text="{Binding PaymentReference, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <ui:Button Content="Issue Receipt" Appearance="Primary" HorizontalAlignment="Stretch" Command="{Binding RecordPaymentCommand}" />
+                        </StackPanel>
+                    </ui:Card>
+
+                    <ui:Card Padding="20" Margin="0,0,0,12" Visibility="{Binding IsIssued, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="Void" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Reason" />
+                            <TextBox Text="{Binding VoidReason, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                            <ui:Button Content="Void Document" HorizontalAlignment="Stretch" Command="{Binding VoidCommand}" />
+                        </StackPanel>
+                    </ui:Card>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

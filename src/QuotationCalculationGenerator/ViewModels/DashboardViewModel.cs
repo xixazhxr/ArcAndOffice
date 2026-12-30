@@ -226,7 +226,15 @@ public partial class DashboardViewModel : ObservableObject, INavigationAware
                 $"Delete {quotation.QuotationNumber} for {quotation.ClientCompanyName}? This cannot be undone.", "Delete"))
             return;
 
-        await _quotations.DeleteAsync(quotation.Id);
+        try
+        {
+            await _quotations.DeleteAsync(quotation.Id);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _dialogs.ShowErrorAsync("Cannot delete quotation", ex.Message);
+            return;
+        }
         await RefreshAsync();
     }
 
@@ -234,9 +242,11 @@ public partial class DashboardViewModel : ObservableObject, INavigationAware
     /// Default file name WITHOUT extension, so the save dialog appends the extension of the chosen format.
     /// Dots and commas are stripped because a dot would otherwise be read as an extension.
     /// </summary>
-    internal static string SuggestFileName(Quotation q)
+    internal static string SuggestFileName(Quotation q) => SuggestFileName(q.QuotationNumber, q.ClientCompanyName);
+
+    internal static string SuggestFileName(string number, string? client)
     {
-        var raw = string.IsNullOrWhiteSpace(q.ClientCompanyName) ? q.QuotationNumber : $"{q.QuotationNumber}_{q.ClientCompanyName}";
+        var raw = string.IsNullOrWhiteSpace(client) ? number : $"{number}_{client}";
         var cleaned = string.Concat(raw.Split(Path.GetInvalidFileNameChars().Concat(new[] { '.', ',' }).ToArray()));
         return string.Join('_', cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }

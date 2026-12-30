@@ -17,8 +17,8 @@ public interface ISpreadsheetExportService
 
 public class SpreadsheetExportService : ISpreadsheetExportService
 {
-    private const string HeaderFill = "#1F4E79";
-    private const string LightFill = "#EAF1F8";
+    private const string HeaderFill = "#141312";
+    private const string LightFill = "#F7F5F1";
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private static readonly CalculationService Calc = new();

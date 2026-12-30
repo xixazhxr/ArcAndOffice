@@ -32,6 +32,7 @@ public partial class App : Application
         services.AddSingleton<DbInitializer>();
         services.AddSingleton<IQuotationRepository, QuotationRepository>();
         services.AddSingleton<ICustomerRepository, CustomerRepository>();
+        services.AddSingleton<IDocumentRepository, DocumentRepository>();
         services.AddSingleton<ICatalogRepository, CatalogRepository>();
         services.AddSingleton<ISettingsRepository, SettingsRepository>();
         services.AddSingleton<IDatabaseBackupService>(_ => new DatabaseBackupService(AppPaths.DatabasePath, AppPaths.BackupDirectory));
@@ -48,6 +49,8 @@ public partial class App : Application
         services.AddSingleton<MainViewModel>();
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<QuotationEditorViewModel>();
+        services.AddTransient<DocumentsViewModel>();
+        services.AddTransient<DocumentDetailViewModel>();
         services.AddTransient<CustomerViewModel>();
         services.AddTransient<CatalogViewModel>();
         services.AddTransient<SettingsViewModel>();
@@ -92,8 +95,19 @@ public partial class App : Application
         var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
+        ApplyPalette();
 
         await _services.GetRequiredService<MainViewModel>().InitializeAsync();
+    }
+
+    /// <summary>
+    /// When its window opens, WPF-UI writes the Windows accent colour straight into the application resources, where
+    /// it wins over merged dictionaries. Writing our palette to the same place afterwards keeps the app orange.
+    /// </summary>
+    private static void ApplyPalette()
+    {
+        var palette = Current.Resources.MergedDictionaries.First(d => d.Source?.OriginalString.EndsWith("Theme.xaml") == true);
+        foreach (var key in palette.Keys) Current.Resources[key] = palette[key];
     }
 
     protected override void OnExit(ExitEventArgs e)

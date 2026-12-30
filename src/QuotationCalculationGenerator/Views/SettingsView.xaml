@@ -150,6 +150,32 @@
 
                         <ui:Card Padding="20" Margin="0,0,0,12">
                             <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="Invoices &amp; Documents" />
+                                <UniformGrid Columns="4" Margin="0,0,-8,10">
+                                    <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Invoice prefix" />
+                                        <TextBox Text="{Binding InvoicePrefix, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Delivery order" />
+                                        <TextBox Text="{Binding DeliveryOrderPrefix, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Receipt" />
+                                        <TextBox Text="{Binding ReceiptPrefix, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Credit note" />
+                                        <TextBox Text="{Binding CreditNotePrefix, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </UniformGrid>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Payment terms (days from invoice date)" />
+                                <TextBox Text="{Binding DefaultPaymentTermDays, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </ui:Card>
+
+                        <ui:Card Padding="20" Margin="0,0,0,12">
+                            <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeader}" Text="Data &amp; Backups" />
                                 <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap"
                                            Text="A backup is made automatically each day the app starts (the last 14 are kept). To restore, close the app and copy a backup over quotations.db in the data folder." />

@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject
         {
             new("Dashboard", SymbolRegular.Home24, typeof(DashboardViewModel), () => Navigation.NavigateToAsync<DashboardViewModel>()),
             new("Quotation Editor", SymbolRegular.DocumentEdit24, typeof(QuotationEditorViewModel), () => Navigation.NavigateToAsync<QuotationEditorViewModel>()),
+            new("Invoices & Documents", SymbolRegular.ReceiptMoney24, typeof(DocumentsViewModel), () => Navigation.NavigateToAsync<DocumentsViewModel>()),
             new("Customers", SymbolRegular.People24, typeof(CustomerViewModel), () => Navigation.NavigateToAsync<CustomerViewModel>()),
             new("Products & Services", SymbolRegular.BoxMultiple24, typeof(CatalogViewModel), () => Navigation.NavigateToAsync<CatalogViewModel>()),
             new("Company Settings", SymbolRegular.Settings24, typeof(SettingsViewModel), () => Navigation.NavigateToAsync<SettingsViewModel>()),

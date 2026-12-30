@@ -42,7 +42,7 @@
             <ui:Card Margin="6" Padding="18">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="DocumentMultiple24" Foreground="#2563EB" FontSize="20" Margin="0,0,8,0" />
+                        <ui:SymbolIcon Symbol="DocumentMultiple24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
                         <TextBlock Style="{StaticResource CardCaption}" Text="Total Quotations" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Style="{StaticResource CardValue}" Text="{Binding TotalQuotations}" />
@@ -53,7 +53,7 @@
             <ui:Card Margin="6" Padding="18">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Send24" Foreground="#D97706" FontSize="20" Margin="0,0,8,0" />
+                        <ui:SymbolIcon Symbol="Send24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
                         <TextBlock Style="{StaticResource CardCaption}" Text="Pending / Sent Value" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Style="{StaticResource CardValue}">
@@ -72,7 +72,7 @@
             <ui:Card Margin="6" Padding="18">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="#16A34A" FontSize="20" Margin="0,0,8,0" />
+                        <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
                         <TextBlock Style="{StaticResource CardCaption}" Text="Approved Value" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Style="{StaticResource CardValue}">
@@ -91,7 +91,7 @@
             <ui:Card Margin="6" Padding="18">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="ArrowTrendingLines24" Foreground="#7C3AED" FontSize="20" Margin="0,0,8,0" />
+                        <ui:SymbolIcon Symbol="ArrowTrendingLines24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
                         <TextBlock Style="{StaticResource CardCaption}" Text="Conversion Rate" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Style="{StaticResource CardValue}" Text="{Binding ConversionRate, StringFormat=P1}" />

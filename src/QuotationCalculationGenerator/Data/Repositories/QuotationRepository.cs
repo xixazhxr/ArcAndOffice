@@ -119,6 +119,9 @@ public partial class QuotationRepository : IQuotationRepository
         await using var db = await _factory.CreateDbContextAsync();
         var q = await db.Quotations.Include(x => x.Items).FirstOrDefaultAsync(x => x.Id == id);
         if (q is null) return;
+        if (await db.Documents.AnyAsync(d => d.SourceQuotationId == id))
+            throw new InvalidOperationException(
+                $"{q.QuotationNumber} has an invoice made from it, so it is kept for your records and cannot be deleted.");
         // Detach revisions from the deleted parent.
         await db.Quotations.Where(x => x.ParentQuotationId == id)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.ParentQuotationId, (int?)null));

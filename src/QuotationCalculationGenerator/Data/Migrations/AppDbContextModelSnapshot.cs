@@ -17,6 +17,178 @@ namespace QuotationCalculationGenerator.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("QuotationCalculationGenerator.Models.BusinessDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("ChargesTaxRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientAddress")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientCompanyName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientContactPerson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientEmail")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientPhone")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientTaxId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("GrandTotal")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("IssueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("IssuedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("OtherFees")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentDocumentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ShippingFee")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SourceQuotationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TermsAndConditions")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VoidReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("ParentDocumentId");
+
+                    b.HasIndex("SourceQuotationId");
+
+                    b.ToTable("Documents", (string)null);
+                });
+
+            modelBuilder.Entity("QuotationCalculationGenerator.Models.BusinessDocumentItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SourceItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.ToTable("DocumentItems", (string)null);
+                });
+
             modelBuilder.Entity("QuotationCalculationGenerator.Models.CatalogItem", b =>
                 {
                     b.Property<int>("Id")
@@ -76,10 +248,22 @@ namespace QuotationCalculationGenerator.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CreditNotePrefix")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("CN");
+
                     b.Property<string>("CurrencySymbol")
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("DefaultPaymentTermDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(30);
 
                     b.Property<decimal>("DefaultTaxRate")
                         .HasColumnType("TEXT");
@@ -90,8 +274,22 @@ namespace QuotationCalculationGenerator.Data.Migrations
                     b.Property<int>("DefaultValidityDays")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DeliveryOrderPrefix")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("DO");
+
                     b.Property<string>("Email")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("InvoicePrefix")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("INV");
 
                     b.Property<string>("LogoPath")
                         .HasColumnType("TEXT");
@@ -103,6 +301,13 @@ namespace QuotationCalculationGenerator.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("ReceiptPrefix")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("OR");
 
                     b.Property<string>("TaxId")
                         .HasColumnType("TEXT");
@@ -159,6 +364,31 @@ namespace QuotationCalculationGenerator.Data.Migrations
                     b.HasIndex("CompanyName");
 
                     b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("QuotationCalculationGenerator.Models.DocumentTaxLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Rate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TaxableAmount")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.ToTable("DocumentTaxLines", (string)null);
                 });
 
             modelBuilder.Entity("QuotationCalculationGenerator.Models.Quotation", b =>
@@ -347,6 +577,50 @@ namespace QuotationCalculationGenerator.Data.Migrations
                     b.ToTable("TermsTemplates");
                 });
 
+            modelBuilder.Entity("QuotationCalculationGenerator.Models.BusinessDocument", b =>
+                {
+                    b.HasOne("QuotationCalculationGenerator.Models.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("QuotationCalculationGenerator.Models.BusinessDocument", "ParentDocument")
+                        .WithMany()
+                        .HasForeignKey("ParentDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QuotationCalculationGenerator.Models.Quotation", "SourceQuotation")
+                        .WithMany()
+                        .HasForeignKey("SourceQuotationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("ParentDocument");
+
+                    b.Navigation("SourceQuotation");
+                });
+
+            modelBuilder.Entity("QuotationCalculationGenerator.Models.BusinessDocumentItem", b =>
+                {
+                    b.HasOne("QuotationCalculationGenerator.Models.BusinessDocument", "Document")
+                        .WithMany("Items")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("QuotationCalculationGenerator.Models.DocumentTaxLine", b =>
+                {
+                    b.HasOne("QuotationCalculationGenerator.Models.BusinessDocument", null)
+                        .WithMany("TaxLines")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("QuotationCalculationGenerator.Models.Quotation", b =>
                 {
                     b.HasOne("QuotationCalculationGenerator.Models.Customer", "Customer")
@@ -366,6 +640,13 @@ namespace QuotationCalculationGenerator.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Quotation");
+                });
+
+            modelBuilder.Entity("QuotationCalculationGenerator.Models.BusinessDocument", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("TaxLines");
                 });
 
             modelBuilder.Entity("QuotationCalculationGenerator.Models.Customer", b =>

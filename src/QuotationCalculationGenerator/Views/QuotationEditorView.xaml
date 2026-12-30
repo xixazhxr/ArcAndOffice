@@ -34,9 +34,9 @@
                                VerticalAlignment="Center" Command="{Binding BackToDashboardCommand}" />
                     <TextBlock Style="{StaticResource PageTitle}" Text="{Binding PageTitle}" />
                     <Border Margin="12,0,0,0" Padding="8,2" CornerRadius="10" VerticalAlignment="Center"
-                            Background="#FEF3C7"
+                            Background="{StaticResource AttentionBackgroundBrush}"
                             Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="Unsaved changes" FontSize="12" Foreground="#92400E" />
+                        <TextBlock Text="Unsaved changes" FontSize="12" Foreground="{StaticResource AttentionTextBrush}" />
                     </Border>
                 </StackPanel>
                 <TextBlock Style="{StaticResource PageSubtitle}" Margin="44,2,0,0"
@@ -54,6 +54,8 @@
                            ToolTip="Copy into a new quotation with a new number" Command="{Binding CloneCommand}" />
                 <ui:Button Content="New Revision" Icon="{ui:SymbolIcon History24}" Margin="0,0,6,0"
                            ToolTip="Create a revision (-R1, -R2...) of this saved quotation" Command="{Binding CreateRevisionCommand}" />
+                <ui:Button Content="Create Invoice" Icon="{ui:SymbolIcon ReceiptMoney24}" Margin="0,0,6,0"
+                           ToolTip="Make an invoice from this quotation (available once it is saved as Approved)" Command="{Binding CreateInvoiceCommand}" />
                 <ui:Button Content="Preview" Icon="{ui:SymbolIcon Eye24}" Margin="0,0,6,0"
                            ToolTip="Preview PDF (Ctrl+P)" Command="{Binding PreviewPdfCommand}" />
                 <ui:Button Content="Export" Icon="{ui:SymbolIcon ArrowExportLtr24}" Appearance="Secondary"
@@ -74,12 +76,12 @@
                 <StackPanel>
 
                     <!-- Issued quotations are locked -->
-                    <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8" Background="#EFF6FF"
-                            BorderBrush="#BFDBFE" BorderThickness="1"
+                    <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8" Background="{StaticResource NoticeBackgroundBrush}"
+                            BorderBrush="{StaticResource NoticeBorderBrush}" BorderThickness="1"
                             Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibilityConverter}}">
                         <DockPanel>
-                            <ui:SymbolIcon Symbol="LockClosed24" Foreground="#1D4ED8" Margin="0,0,10,0" VerticalAlignment="Top" DockPanel.Dock="Left" />
-                            <TextBlock Text="{Binding LockMessage}" TextWrapping="Wrap" Foreground="#1E3A8A" />
+                            <ui:SymbolIcon Symbol="LockClosed24" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,10,0" VerticalAlignment="Top" DockPanel.Dock="Left" />
+                            <TextBlock Text="{Binding LockMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         </DockPanel>
                     </Border>
 
@@ -426,7 +428,7 @@
                         </Grid>
                         <Grid Margin="0,0,0,12">
                             <TextBlock Style="{StaticResource SummaryLabel}" Text="Discount amount" />
-                            <TextBlock Style="{StaticResource SummaryValue}" Foreground="#DC2626">
+                            <TextBlock Style="{StaticResource SummaryValue}" Foreground="{StaticResource NegativeTextBrush}">
                                 <TextBlock.Text>
                                     <MultiBinding StringFormat="{}-{0}{1:N2}">
                                         <Binding Path="CurrencySymbol" />
@@ -519,12 +521,12 @@
                         </Grid>
 
                         <Border Margin="0,8,0,0" Padding="16" CornerRadius="8"
-                                Background="{DynamicResource AccentFillColorDefaultBrush}">
+                                Background="{StaticResource TotalBackgroundBrush}">
                             <StackPanel>
                                 <TextBlock Text="GRAND TOTAL" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" Opacity="0.85" />
+                                           Foreground="{StaticResource TotalTextBrush}" Opacity="0.85" />
                                 <TextBlock FontSize="30" FontWeight="Bold" Margin="0,4,0,0" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}">
+                                           Foreground="{StaticResource TotalTextBrush}">
                                     <TextBlock.Text>
                                         <MultiBinding StringFormat="{}{0}{1:N2}">
                                             <Binding Path="CurrencySymbol" />
