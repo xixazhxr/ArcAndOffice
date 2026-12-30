@@ -137,7 +137,7 @@ public sealed class AccountingTests : IAsyncLifetime
         Assert.Contains("Interest Received", (await accounts.GetCategoriesAsync(AccountKind.Income)).Select(c => c.Name));
     }
 
-    // ---- posted entries are never edited: they are reversed
+    // ---- reversing: the original stays on record and an opposite entry cancels it
 
     [Fact]
     public async Task Reversing_AnExpense_AddsAnOppositeEntry_KeepsTheOriginal_AndNetsToZero()
@@ -298,6 +298,190 @@ public sealed class AccountingTests : IAsyncLifetime
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => suppliers.DeleteAsync(_supplier.Id));
         Assert.Contains("bills on record", ex.Message);
         Assert.Single(await suppliers.GetAllAsync());
+    }
+
+    // ---- editing and deleting entries
+
+    private async Task<List<string>> ActionsAsync() =>
+        (await new AuditService(_factory, TestAccess.Admin, _time).GetRecentAsync()).Select(e => $"{e.Action}|{e.Details}").ToList();
+
+    [Fact]
+    public async Task EditingIncome_ChangesTheFigures_AndTheLogKeepsTheOldValues()
+    {
+        var accounts = Accountant();
+        var entry = await accounts.AddIncomeAsync(Income(100m, OtherIncome));
+
+        await accounts.UpdateIncomeAsync(entry.Id, new IncomeRequest(Today.AddDays(-1), Interest, 125.5m, "corrected"));
+
+        var line = Assert.Single(await accounts.GetIncomeAsync(Today.AddDays(-3), Today.AddDays(2)));
+        Assert.Equal(125.5m, line.Amount);
+        Assert.Equal(Today.AddDays(-1), line.Date);
+        Assert.Equal("Interest Received", line.Source);
+        Assert.Equal("corrected", line.Description);
+        Assert.Equal(125.5m, (await accounts.GetOverviewAsync(Today.Year)).OtherIncome);
+
+        var log = await ActionsAsync();
+        var edited = Assert.Single(log, l => l.StartsWith("Income edited"));
+        Assert.Contains("amount RM100.00 to RM125.50", edited);
+        Assert.Contains("category", edited);
+    }
+
+    [Fact]
+    public async Task EditingWithNothingChanged_LogsNothing_AndBadInputIsStillRefused()
+    {
+        var accounts = Accountant();
+        var entry = await accounts.AddExpenseAsync(Spend(40m, Utilities));
+
+        await accounts.UpdateExpenseAsync(entry.Id, Spend(40m, Utilities));
+        Assert.DoesNotContain(await ActionsAsync(), l => l.StartsWith("Expense edited"));
+
+        await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.UpdateExpenseAsync(entry.Id, Spend(0m)));
+        await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.UpdateExpenseAsync(entry.Id, Spend(5m, date: Today.AddDays(3))));
+        await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.UpdateExpenseAsync(entry.Id, Spend(5m, OtherIncome)));
+        Assert.Contains("no longer exists", (await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.UpdateExpenseAsync(999, Spend(5m)))).Message);
+        Assert.Equal(40m, Assert.Single(await accounts.GetExpensesAsync(Today.AddDays(-1), Today.AddDays(2))).Amount);
+    }
+
+    [Fact]
+    public async Task ADeletedEntry_IsGone_TheFiguresFollow_AndTheLogRecordsWhatItHeld()
+    {
+        var accounts = Accountant();
+        var income = await accounts.AddIncomeAsync(Income(300m, Interest));
+        var expense = await accounts.AddExpenseAsync(Spend(75.5m, Rent));
+
+        await accounts.DeleteIncomeAsync(income.Id);
+        await accounts.DeleteExpenseAsync(expense.Id);
+
+        Assert.Empty(await accounts.GetIncomeAsync(Today.AddDays(-1), Today.AddDays(2)));
+        Assert.Empty(await accounts.GetExpensesAsync(Today.AddDays(-1), Today.AddDays(2)));
+        var overview = await accounts.GetOverviewAsync(Today.Year);
+        Assert.Equal(0m, overview.OtherIncome);
+        Assert.Equal(0m, overview.Spent);
+
+        var log = await ActionsAsync();
+        Assert.Contains(log, l => l.StartsWith("Income deleted") && l.Contains("RM300.00") && l.Contains("Interest Received"));
+        Assert.Contains(log, l => l.StartsWith("Expense deleted") && l.Contains("RM75.50") && l.Contains("Rent"));
+        await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.DeleteIncomeAsync(income.Id));
+    }
+
+    [Fact]
+    public async Task AReversedEntryAndItsReversal_AreLockedAgainstEditingAndDeleting()
+    {
+        var accounts = Accountant();
+        var original = await accounts.AddExpenseAsync(Spend(250m, Rent));
+        await accounts.ReverseExpenseAsync(original.Id, "Wrong landlord");
+        var reversalId = (await accounts.GetExpensesAsync(Today.AddDays(-1), Today.AddDays(2))).Single(l => l.Amount == -250m).Id;
+
+        foreach (var id in new[] { original.Id, reversalId })
+        {
+            Assert.Contains("locked", (await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.UpdateExpenseAsync(id, Spend(1m)))).Message);
+            Assert.Contains("locked", (await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.DeleteExpenseAsync(id))).Message);
+        }
+        var lines = await accounts.GetExpensesAsync(Today.AddDays(-1), Today.AddDays(2));
+        Assert.All(lines, l => Assert.False(l.CanChange));
+        Assert.Equal(0m, lines.Sum(l => l.Amount));
+    }
+
+    [Fact]
+    public async Task OnlyRolesThatManageAccounts_MayEditOrDelete_AndCustomerPaymentsAreNotEntriesToEdit()
+    {
+        var accountant = Accountant();
+        var entry = await accountant.AddIncomeAsync(Income(10m));
+        foreach (var role in new[] { UserRole.Staff, UserRole.Manager })
+        {
+            var other = For(role).Accounts;
+            await Assert.ThrowsAsync<PermissionDeniedException>(() => other.UpdateIncomeAsync(entry.Id, Income(11m)));
+            await Assert.ThrowsAsync<PermissionDeniedException>(() => other.DeleteIncomeAsync(entry.Id));
+            await Assert.ThrowsAsync<PermissionDeniedException>(() => other.UpdateExpenseAsync(1, Spend(11m)));
+            await Assert.ThrowsAsync<PermissionDeniedException>(() => other.DeleteExpenseAsync(1));
+            await Assert.ThrowsAsync<PermissionDeniedException>(() => other.DeleteBillAsync(1));
+        }
+
+        var (accounts, _, documents) = For(UserRole.Accountant);
+        var (invoiceId, total) = await IssuedInvoiceAsync(documents);
+        await documents.RecordPaymentAsync(invoiceId, total / 2, Today, "Bank transfer", null);
+        var payment = (await accounts.GetIncomeAsync(Today.AddDays(-1), Today.AddDays(2))).Single(l => l.IsCustomerPayment);
+        Assert.False(payment.CanChange);   // it is changed by voiding the receipt on the invoice
+    }
+
+    [Fact]
+    public async Task ABillPayment_CanBeEdited_ButNotAboveTheBill_KeepsItsSupplier_AndDeletingItReopensTheBill()
+    {
+        var accounts = Accountant();
+        var bill = await BillAsync(accounts, 1000m);
+        var first = await accounts.PayBillAsync(new BillPaymentRequest(bill.Id, Today, 400m, Utilities));
+        await accounts.PayBillAsync(new BillPaymentRequest(bill.Id, Today, 300m, Utilities));
+
+        // 1000 - 300 already paid by the other payment = at most 700 for this one
+        var tooMuch = await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.UpdateExpenseAsync(first.Id, Spend(701m, supplier: 999)));
+        Assert.Contains("at most RM700.00", tooMuch.Message);
+        await accounts.UpdateExpenseAsync(first.Id, new ExpenseRequest(Today, Utilities, 700m, "bigger", SupplierId: null, Reference: "changed"));
+
+        var edited = (await accounts.GetExpensesAsync(Today.AddDays(-1), Today.AddDays(2))).Single(l => l.Id == first.Id);
+        Assert.Equal(700m, edited.Amount);
+        Assert.Equal("Cable Co", edited.Supplier);        // the supplier and reference stay those of the bill
+        Assert.Equal("SI-001", edited.Reference);
+        Assert.Equal(BillState.Paid, (await accounts.GetBillsAsync()).Single().State);
+
+        await accounts.DeleteExpenseAsync(first.Id);
+        var summary = (await accounts.GetBillsAsync()).Single();
+        Assert.Equal(300m, summary.Paid);
+        Assert.Equal(700m, summary.Outstanding);
+        Assert.Equal(BillState.PartlyPaid, summary.State);
+    }
+
+    [Fact]
+    public async Task EditingABill_KeepsItAboveWhatWasPaid_KeepsItsSupplierOncePaid_AndLocksACancelledBill()
+    {
+        var accounts = Accountant();
+        var bill = await BillAsync(accounts, 1000m, "SI-100");
+        await BillAsync(accounts, 50m, "SI-200");
+        var other = await new SupplierRepository(_factory, TestAccess.Admin).SaveAsync(new Supplier { CompanyName = "Pipe Co" });
+
+        // freely editable while nothing is paid
+        await accounts.UpdateBillAsync(bill.Id, new BillRequest(other.Id, "SI-100", Today, Today.AddDays(45), 1200m, "re-priced"));
+        var changed = (await accounts.GetBillsAsync()).Single(b => b.Id == bill.Id);
+        Assert.Equal(1200m, changed.Bill.Amount);
+        Assert.Equal("Pipe Co", changed.SupplierName);
+        Assert.Equal(Today.AddDays(45), changed.Bill.DueDate);
+        Assert.Contains(await ActionsAsync(), l => l.StartsWith("Supplier bill edited") && l.Contains("amount RM1,000.00 to RM1,200.00"));
+
+        // the supplier invoice number rule still applies, but not against the bill itself
+        await accounts.UpdateBillAsync(bill.Id, new BillRequest(other.Id, "SI-100", Today, Today.AddDays(45), 1200m));
+        var duplicate = await Assert.ThrowsAsync<AccountingRuleException>(() =>
+            accounts.UpdateBillAsync(bill.Id, new BillRequest(_supplier.Id, "SI-200", Today, Today.AddDays(45), 1200m)));
+        Assert.Contains("already recorded", duplicate.Message);
+
+        // with a payment on it
+        await accounts.PayBillAsync(new BillPaymentRequest(bill.Id, Today, 500m, Utilities));
+        var low = await Assert.ThrowsAsync<AccountingRuleException>(() =>
+            accounts.UpdateBillAsync(bill.Id, new BillRequest(other.Id, "SI-100", Today, Today.AddDays(45), 400m)));
+        Assert.Contains("cannot be lower", low.Message);
+        var moved = await Assert.ThrowsAsync<AccountingRuleException>(() =>
+            accounts.UpdateBillAsync(bill.Id, new BillRequest(_supplier.Id, "SI-100", Today, Today.AddDays(45), 1200m)));
+        Assert.Contains("supplier cannot be changed", moved.Message);
+
+        var cancelled = (await accounts.GetBillsAsync()).Single(b => b.Bill.Reference == "SI-200");
+        await accounts.CancelBillAsync(cancelled.Id, "Duplicate");
+        Assert.Contains("locked", (await Assert.ThrowsAsync<AccountingRuleException>(() =>
+            accounts.UpdateBillAsync(cancelled.Id, new BillRequest(_supplier.Id, "SI-200", Today, Today, 50m)))).Message);
+    }
+
+    [Fact]
+    public async Task ABillWithPayments_CannotBeDeleted_ButOneWithoutCan_AndItIsLogged()
+    {
+        var accounts = Accountant();
+        var paid = await BillAsync(accounts, 100m, "SI-PAID");
+        await accounts.PayBillAsync(new BillPaymentRequest(paid.Id, Today, 40m, Utilities));
+        var unpaid = await BillAsync(accounts, 80m, "SI-OPEN");
+
+        var refused = await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.DeleteBillAsync(paid.Id));
+        Assert.Contains("payments on record", refused.Message);
+
+        await accounts.DeleteBillAsync(unpaid.Id);
+        Assert.DoesNotContain(await accounts.GetBillsAsync(), b => b.Id == unpaid.Id);
+        Assert.Contains(await ActionsAsync(), l => l.StartsWith("Supplier bill deleted") && l.Contains("SI-OPEN") && l.Contains("RM80.00"));
+        Assert.Contains("no longer exists", (await Assert.ThrowsAsync<AccountingRuleException>(() => accounts.DeleteBillAsync(unpaid.Id))).Message);
     }
 
     // ---- income: customer payments come from receipts, so nothing is counted twice

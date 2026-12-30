@@ -130,7 +130,7 @@ To go back to the old version after an upgrade, put the old `ArcAndOffice.exe` b
 - **Folder permissions.** Make sure only the intended Windows users can open the data folder.
 - **Backups** are as sensitive as the live data (section 7).
 - **Updates.** Keep Windows updated. Install new versions of the program when they are offered.
-- **Accounts.** One account per person, the lowest role that works, deactivate people who leave (the Users page; accounts are never deleted so the history stays readable). Review the **Activity Log** now and then: it shows sign-ins, failed attempts, approvals, invoices issued and voided, payments, and changes to accounts and settings.
+- **Accounts.** One account per person, the lowest role that works, deactivate or delete people who leave (the Users page; the activity log keeps their name against what they did, and you cannot delete yourself or the last active administrator). Review the **Activity Log** now and then: it shows sign-ins, failed attempts, approvals, invoices issued and voided, payments, and changes to accounts and settings.
 - **Passwords** are stored as salted hashes (PBKDF2). Five wrong attempts lock an account for 15 minutes.
 
 ## 11. Maintainer's checklist for each release

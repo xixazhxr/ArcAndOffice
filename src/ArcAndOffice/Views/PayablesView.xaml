@@ -49,6 +49,23 @@
                         <DataGridTextColumn Header="Owed" Binding="{Binding Outstanding, StringFormat=N2}" Width="*" MinWidth="70"
                                             ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
                         <DataGridTextColumn Header="Status" Binding="{Binding StateLabel}" Width="1.1*" MinWidth="76" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTemplateColumn Header="Actions" Width="88" MinWidth="88">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Icon="{ui:SymbolIcon Edit20}" ToolTip="Edit this entry" Padding="6" Margin="0,0,4,0"
+                                                   AutomationProperties.Name="Edit entry"
+                                                   Command="{Binding DataContext.EditBillCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Delete20}" ToolTip="Delete this entry" Padding="6"
+                                                   AutomationProperties.Name="Delete entry"
+                                                   Command="{Binding DataContext.DeleteBillCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
@@ -71,7 +88,7 @@
 
             <ui:Card Padding="20" VerticalAlignment="Top">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Record a supplier bill" />
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding BillFormTitle}" />
                     <TextBlock Style="{StaticResource CardCaption}" TextWrapping="Wrap" Margin="0,0,0,8" Text="You can view bills but not record them."
                                Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" />
                     <StackPanel Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -104,7 +121,11 @@
                             <ui:Button DockPanel.Dock="Left" Content="Attach file…" Icon="{ui:SymbolIcon Attach24}" Margin="0,0,8,0" Command="{Binding AttachCommand}" />
                             <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding AttachmentName}" />
                         </DockPanel>
-                        <ui:Button HorizontalAlignment="Right" Content="Record bill" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding AddBillCommand}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <ui:Button Content="Cancel edit" Margin="0,0,8,0" Command="{Binding CancelEditCommand}"
+                                       Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <ui:Button Content="{Binding BillSubmitText}" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding AddBillCommand}" />
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </ui:Card>

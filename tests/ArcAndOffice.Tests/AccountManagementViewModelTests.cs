@@ -118,6 +118,143 @@ public sealed class AccountManagementViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Income_EditLoadsTheFormThenSavesTheChange_CancelEditThrowsItAway_AndDeleteAsksFirst()
+    {
+        var kit = For(UserRole.Accountant);
+        var vm = kit.Income;
+        await vm.LoadAsync();
+        vm.Category = vm.Categories.Single(c => c.Name == "Interest Received");
+        vm.Amount = 45.5m;
+        vm.Description = "December interest";
+        vm.SelectedCustomer = vm.CustomerChoices.Single(c => c.Id == _customer.Id);
+        await vm.AddCommand.ExecuteAsync(null);
+        var line = Assert.Single(vm.Lines);
+        Assert.False(vm.IsEditing);
+        Assert.Equal("Record income", vm.SubmitText);
+
+        // Edit puts the entry in the form, and the form says so.
+        Assert.True(vm.EditCommand.CanExecute(line));
+        vm.EditCommand.Execute(line);
+        Assert.True(vm.IsEditing);
+        Assert.Equal($"Edit income #{line.EntryId}", vm.FormTitle);
+        Assert.Equal("Save changes", vm.SubmitText);
+        Assert.Equal((45.5m, "December interest", "Interest Received"), (vm.Amount, vm.Description, vm.Category!.Name));
+        Assert.Equal(_customer.Id, vm.SelectedCustomer.Id);
+
+        vm.Amount = 50m;
+        await vm.AddCommand.ExecuteAsync(null);
+        Assert.Empty(kit.Dialogs.Errors);
+        Assert.False(vm.IsEditing);
+        Assert.Equal(50m, Assert.Single(vm.Lines).Amount);
+        Assert.Equal(50m, vm.Total);
+        Assert.Equal(0m, vm.Amount);   // the form is clear again
+
+        // Cancel edit leaves the entry alone and empties the form.
+        vm.EditCommand.Execute(vm.Lines[0]);
+        vm.Amount = 999m;
+        vm.CancelEditCommand.Execute(null);
+        Assert.False(vm.IsEditing);
+        Assert.Equal(0m, vm.Amount);
+        Assert.Equal(50m, vm.Lines[0].Amount);
+
+        // Delete asks first: "no" keeps it, "yes" removes it.
+        kit.Dialogs.ConfirmAnswer = false;
+        await vm.DeleteCommand.ExecuteAsync(vm.Lines[0]);
+        Assert.Single(vm.Lines);
+        kit.Dialogs.ConfirmAnswer = true;
+        await vm.DeleteCommand.ExecuteAsync(vm.Lines[0]);
+        Assert.Empty(vm.Lines);
+        Assert.Empty(kit.Dialogs.Errors);
+    }
+
+    [Fact]
+    public async Task Income_ReversedEntriesAndCustomerPayments_CannotBeEditedOrDeletedFromTheList_AndViewersGetNoButtons()
+    {
+        var accountant = For(UserRole.Accountant);
+        await accountant.Income.LoadAsync();
+        accountant.Income.Category = accountant.Income.Categories.First();
+        accountant.Income.Amount = 20m;
+        await accountant.Income.AddCommand.ExecuteAsync(null);
+        accountant.Dialogs.NextPrompt = "Entered twice";
+        accountant.Income.SelectedLine = accountant.Income.Lines.Single();
+        await accountant.Income.ReverseCommand.ExecuteAsync(null);
+
+        Assert.All(accountant.Income.Lines, l =>
+        {
+            Assert.False(accountant.Income.EditCommand.CanExecute(l));
+            Assert.False(accountant.Income.DeleteCommand.CanExecute(l));
+        });
+
+        var manager = For(UserRole.Manager);   // may view the accounts, not change them
+        await manager.Income.LoadAsync();
+        Assert.All(manager.Income.Lines, l => Assert.False(manager.Income.EditCommand.CanExecute(l)));
+    }
+
+    [Fact]
+    public async Task Expenses_EditASupplierPayment_KeepsItsSupplier_AndDeleteExplainsTheBillWillBeOwedAgain()
+    {
+        var kit = For(UserRole.Accountant);
+        await kit.Payables.LoadAsync();
+        kit.Payables.Supplier = kit.Payables.Suppliers.Single();
+        kit.Payables.Reference = "SI-77";
+        kit.Payables.Amount = 500m;
+        await kit.Payables.AddBillCommand.ExecuteAsync(null);
+        kit.Payables.SelectedBill = kit.Payables.Bills.Single();
+        kit.Payables.PayAmount = 200m;
+        await kit.Payables.PayCommand.ExecuteAsync(null);
+
+        var expenses = kit.Expenses;
+        await expenses.LoadAsync();
+        var payment = Assert.Single(expenses.Lines);
+        expenses.EditCommand.Execute(payment);
+        Assert.True(expenses.IsEditing);
+        Assert.False(expenses.CanEditSupplier);   // supplier and reference belong to the bill
+        Assert.Equal("SI-77", expenses.Reference);
+        expenses.Amount = 250m;
+        await expenses.AddCommand.ExecuteAsync(null);
+        Assert.Empty(kit.Dialogs.Errors);
+        Assert.Equal(250m, Assert.Single(expenses.Lines).Amount);
+        Assert.True(expenses.CanEditSupplier);
+
+        await expenses.DeleteCommand.ExecuteAsync(expenses.Lines[0]);
+        Assert.Empty(expenses.Lines);
+        await kit.Payables.LoadAsync();
+        Assert.Equal(500m, kit.Payables.Bills.Single().Outstanding);
+    }
+
+    [Fact]
+    public async Task Payables_EditABill_ThenDeleteIt_AndABillWithPaymentsExplainsWhyItStays()
+    {
+        var kit = For(UserRole.Accountant);
+        var vm = kit.Payables;
+        await vm.LoadAsync();
+        vm.Supplier = vm.Suppliers.Single();
+        vm.Reference = "SI-1";
+        vm.Amount = 300m;
+        await vm.AddBillCommand.ExecuteAsync(null);
+        var bill = Assert.Single(vm.Bills);
+
+        vm.EditBillCommand.Execute(bill);
+        Assert.True(vm.IsEditing);
+        Assert.Equal($"Edit bill #{bill.Id}", vm.BillFormTitle);
+        Assert.Equal((300m, "SI-1"), (vm.Amount, vm.Reference));
+        vm.Amount = 350m;
+        await vm.AddBillCommand.ExecuteAsync(null);
+        Assert.Empty(kit.Dialogs.Errors);
+        Assert.False(vm.IsEditing);
+        Assert.Equal(350m, Assert.Single(vm.Bills).Bill.Amount);
+
+        vm.SelectedBill = vm.Bills[0];
+        vm.PayAmount = 50m;
+        await vm.PayCommand.ExecuteAsync(null);
+        await vm.DeleteBillCommand.ExecuteAsync(vm.Bills[0]);
+        var error = Assert.Single(kit.Dialogs.Errors);
+        Assert.Equal("Could not delete the bill", error.Title);
+        Assert.Contains("payments on record", error.Message);
+        Assert.Single(vm.Bills);
+    }
+
+    [Fact]
     public async Task Income_ABadEntry_IsExplainedInWords_AndKeepsWhatWasTyped()
     {
         var kit = For(UserRole.Accountant);

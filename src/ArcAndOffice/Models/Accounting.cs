@@ -17,7 +17,7 @@ public class AccountCategory
 }
 
 /// <summary>
-/// Fields every posted money entry has. A posted entry is never edited or deleted: a mistake is corrected by
+/// Fields every posted money entry has. An entry can be edited or deleted (each change is logged), or, to keep the original, corrected by
 /// reversing it (a new entry with the opposite amount, linked to the original, with a reason) and entering it again.
 /// </summary>
 public abstract class PostedEntry

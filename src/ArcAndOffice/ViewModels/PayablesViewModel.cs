@@ -120,18 +120,80 @@ public partial class PayablesViewModel : ObservableObject
         AttachmentName = null;
     }
 
-    [RelayCommand]
-    private Task AddBillAsync() => _ui.RunAsync("Could not record the bill", async () =>
+    /// <summary>The bill being edited, or null when the form is recording a new one.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsEditing), nameof(BillFormTitle), nameof(BillSubmitText))]
+    private int? _editingBillId;
+
+    public bool IsEditing => EditingBillId is not null;
+    public string BillFormTitle => IsEditing ? $"Edit bill #{EditingBillId}" : "Record a supplier bill";
+    public string BillSubmitText => IsEditing ? "Save changes" : "Record bill";
+
+    private void StopEditing()
     {
-        if (Supplier is null) throw new AccountingRuleException("Choose a supplier.");
-        await _accounts.AddBillAsync(new BillRequest(Supplier.Id, Reference, BillDate, DueDate, Amount, Description, AttachmentId));
+        var wasEditing = IsEditing;
+        EditingBillId = null;
         Reference = string.Empty;
         Amount = 0;
         Description = null;
         AttachmentId = null;
         AttachmentName = null;
+        if (!wasEditing) return;
+        var today = _time.GetLocalNow().Date;   // an edited bill's dates should not linger in the next new bill
+        BillDate = today;
+        DueDate = today.AddDays(30);
+    }
+
+    /// <summary>Records a new bill, or saves the changes when a bill is being edited.</summary>
+    [RelayCommand]
+    private Task AddBillAsync() => _ui.RunAsync(IsEditing ? "Could not save the changes" : "Could not record the bill", async () =>
+    {
+        if (Supplier is null) throw new AccountingRuleException("Choose a supplier.");
+        var request = new BillRequest(Supplier.Id, Reference, BillDate, DueDate, Amount, Description, AttachmentId);
+        if (EditingBillId is { } id) await _accounts.UpdateBillAsync(id, request);
+        else await _accounts.AddBillAsync(request);
+        StopEditing();
         await LoadAsync();
     });
+
+    private bool CanChangeBill(BillSummary? bill) => CanManage && bill is { Bill.IsCancelled: false };
+
+    /// <summary>Loads a bill into the form on the right so it can be changed.</summary>
+    [RelayCommand(CanExecute = nameof(CanChangeBill))]
+    private void EditBill(BillSummary? bill)
+    {
+        if (bill is null) return;
+        EditingBillId = bill.Id;
+        Supplier = Suppliers.FirstOrDefault(s => s.Id == bill.Bill.SupplierId);
+        Reference = bill.Bill.Reference;
+        BillDate = bill.Bill.BillDate;
+        DueDate = bill.Bill.DueDate;
+        Amount = bill.Bill.Amount;
+        Description = bill.Bill.Description;
+        AttachmentId = bill.Bill.FileId;
+        AttachmentName = bill.Bill.FileId is null ? null : "Attached document";
+    }
+
+    [RelayCommand]
+    private void CancelEdit() => StopEditing();
+
+    private bool CanDeleteBill(BillSummary? bill) => CanManage && bill is not null;
+
+    [RelayCommand(CanExecute = nameof(CanDeleteBill))]
+    private async Task DeleteBillAsync(BillSummary? bill)
+    {
+        if (bill is null) return;
+        if (!await _dialogs.ConfirmAsync("Delete bill",
+                $"Delete bill {bill.Bill.Reference} from {bill.SupplierName} ({CurrencySymbol}{bill.Bill.Amount:N2})? This cannot be undone. " +
+                "The deletion is written to the activity log.\n\nA bill with payments cannot be deleted. Cancel it instead if you want to keep a record of it.",
+                "Delete"))
+            return;
+        await _ui.RunAsync("Could not delete the bill", async () =>
+        {
+            await _accounts.DeleteBillAsync(bill.Id);
+            if (EditingBillId == bill.Id) StopEditing();
+            await LoadAsync();
+        });
+    }
 
     private bool CanPayNow() => CanPay;
 

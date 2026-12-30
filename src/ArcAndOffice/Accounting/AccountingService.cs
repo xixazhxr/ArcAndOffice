@@ -26,17 +26,23 @@ public sealed record BillPaymentRequest(int BillId, DateTime Date, decimal Amoun
 
 /// <summary>One line of the income list: a customer payment (from its receipt) or an income entry.</summary>
 public sealed record IncomeLine(DateTime Date, string Source, string Reference, string? Party, string? Description,
-    decimal Amount, string Status, int? EntryId, int? DocumentId, int? FileId)
+    decimal Amount, string Status, int? EntryId, int? DocumentId, int? FileId,
+    int? CategoryId = null, int? CustomerId = null)
 {
     /// <summary>Only entries made here can be reversed here. A payment is cancelled by voiding its receipt on the invoice.</summary>
     public bool CanReverse => EntryId is not null && Status.Length == 0;
+
+    /// <summary>Same rule for editing and deleting: entries made here, not reversed, not a reversal.</summary>
+    public bool CanChange => CanReverse;
     public bool IsCustomerPayment => DocumentId is not null;
 }
 
 public sealed record ExpenseLine(int Id, DateTime Date, string Category, string? Supplier, string? Reference, string? Description,
-    decimal Amount, string Status, int? FileId, int? BillId)
+    decimal Amount, string Status, int? FileId, int? BillId,
+    int? CategoryId = null, int? SupplierId = null)
 {
     public bool CanReverse => Status.Length == 0;
+    public bool CanChange => Status.Length == 0;
 }
 
 public interface IAccountingService
@@ -48,13 +54,29 @@ public interface IAccountingService
     Task<IncomeTransaction> AddIncomeAsync(IncomeRequest request);
     Task ReverseIncomeAsync(int id, string reason);
 
+    /// <summary>Changes an income entry made here. A reversed entry and a reversal are locked. The change is logged.</summary>
+    Task UpdateIncomeAsync(int id, IncomeRequest request);
+    Task DeleteIncomeAsync(int id);
+
+
     Task<List<ExpenseLine>> GetExpensesAsync(DateTime from, DateTime until);
     Task<Expense> AddExpenseAsync(ExpenseRequest request);
     Task ReverseExpenseAsync(int id, string reason);
 
+    /// <summary>Changes an expense. A bill payment keeps its supplier and reference and cannot push the bill past its amount.</summary>
+    Task UpdateExpenseAsync(int id, ExpenseRequest request);
+    Task DeleteExpenseAsync(int id);
+
+
     Task<List<BillSummary>> GetBillsAsync();
     Task<SupplierBill> AddBillAsync(BillRequest request);
     Task CancelBillAsync(int id, string reason);
+
+    /// <summary>Changes a bill that is not cancelled. The amount cannot go below what has been paid.</summary>
+    Task UpdateBillAsync(int id, BillRequest request);
+
+    /// <summary>Deletes a bill that has no payments on record.</summary>
+    Task DeleteBillAsync(int id);
 
     /// <summary>Records a payment against a bill as an expense. Cannot pay more than is outstanding.</summary>
     Task<Expense> PayBillAsync(BillPaymentRequest request);
@@ -113,7 +135,7 @@ public sealed class AccountingService : IAccountingService
 
         var lines = entries.Select(i => new IncomeLine(i.Date, i.Category!.Name, $"#{i.Id}",
             i.CustomerId is { } c && customers.TryGetValue(c, out var name) ? name : null, i.Description, i.Amount,
-            i.StatusLabel, i.Id, null, i.FileId)).ToList();
+            i.StatusLabel, i.Id, null, i.FileId, i.CategoryId, i.CustomerId)).ToList();
 
         // Customer payments come from the receipts that "Record payment" issued on the invoices.
         foreach (var d in await _documents.GetAllAsync())
@@ -191,7 +213,7 @@ public sealed class AccountingService : IAccountingService
         return rows.OrderByDescending(e => e.Date).ThenByDescending(e => e.Id)
             .Select(e => new ExpenseLine(e.Id, e.Date, e.Category!.Name,
                 e.SupplierId is { } s && suppliers.TryGetValue(s, out var name) ? name : null,
-                e.Reference, e.Description, e.Amount, e.StatusLabel, e.FileId, e.SupplierBillId)).ToList();
+                e.Reference, e.Description, e.Amount, e.StatusLabel, e.FileId, e.SupplierBillId, e.CategoryId, e.SupplierId)).ToList();
     }
 
     public async Task<Expense> AddExpenseAsync(ExpenseRequest request)
@@ -340,6 +362,181 @@ public sealed class AccountingService : IAccountingService
         await db.SaveChangesAsync();
         await _audit.LogAsync("Supplier bill paid", $"#{bill.Id} {bill.Reference}: {await MoneyAsync(amount)} on {date:yyyy-MM-dd}");
         return payment;
+    }
+
+    // ------------------------------------------------------------------ editing and deleting
+    // Entries can be edited and deleted, but never silently: the activity log keeps what the entry looked like before.
+    // A reversed entry and its reversal are locked together, so a reversal pair is never left half-undone, and a bill
+    // keeps its payments (they cannot be orphaned or pushed above the bill's amount).
+
+    private static void CheckEditable(PostedEntry entry)
+    {
+        if (entry.IsReversal) throw new AccountingRuleException("This entry is a reversal, so it is locked. If the original was wrong, enter it again.");
+        if (entry.IsReversed) throw new AccountingRuleException("This entry has been reversed, so it is locked.");
+    }
+
+    public async Task UpdateIncomeAsync(int id, IncomeRequest request)
+    {
+        _user.Require(Permission.ManageAccounts);
+        var date = CheckDate(request.Date);
+        var amount = CheckAmount(request.Amount);
+
+        await using var db = await _factory.CreateDbContextAsync();
+        var entry = await db.IncomeTransactions.Include(i => i.Category).FirstOrDefaultAsync(i => i.Id == id)
+                    ?? throw new AccountingRuleException("That entry no longer exists.");
+        CheckEditable(entry);
+        var category = await RequireCategoryAsync(db, request.CategoryId, AccountKind.Income);
+        if (request.CustomerId is { } customerId && !await db.Customers.AnyAsync(c => c.Id == customerId))
+            throw new AccountingRuleException("The chosen customer no longer exists.");
+        await RequireFileAsync(db, request.FileId);
+
+        var changes = new List<string>();
+        if (entry.Date != date) changes.Add($"date {entry.Date:yyyy-MM-dd} to {date:yyyy-MM-dd}");
+        if (entry.CategoryId != category.Id) changes.Add($"category {entry.Category?.Name} to {category.Name}");
+        if (entry.Amount != amount) changes.Add($"amount {await MoneyAsync(entry.Amount)} to {await MoneyAsync(amount)}");
+        var description = Clean(request.Description, 1000);
+        if (entry.Description != description) changes.Add("description changed");
+        if (entry.CustomerId != request.CustomerId) changes.Add("customer changed");
+        if (entry.FileId != request.FileId) changes.Add("attachment changed");
+        if (changes.Count == 0) return;
+
+        entry.Date = date; entry.CategoryId = category.Id; entry.Amount = amount; entry.Description = description;
+        entry.CustomerId = request.CustomerId; entry.FileId = request.FileId;
+        await db.SaveChangesAsync();
+        await _audit.LogAsync("Income edited", $"#{id}: {string.Join("; ", changes)}");
+    }
+
+    public async Task DeleteIncomeAsync(int id)
+    {
+        _user.Require(Permission.ManageAccounts);
+        await using var db = await _factory.CreateDbContextAsync();
+        var entry = await db.IncomeTransactions.Include(i => i.Category).FirstOrDefaultAsync(i => i.Id == id)
+                    ?? throw new AccountingRuleException("That entry no longer exists.");
+        CheckEditable(entry);
+
+        db.IncomeTransactions.Remove(entry);
+        await db.SaveChangesAsync();
+        await _audit.LogAsync("Income deleted", $"#{id}: {await MoneyAsync(entry.Amount)} as {entry.Category?.Name} on {entry.Date:yyyy-MM-dd}" +
+                                                (entry.Description is null ? "" : $" ({entry.Description.Truncate(120)})"));
+    }
+
+    public async Task UpdateExpenseAsync(int id, ExpenseRequest request)
+    {
+        _user.Require(Permission.ManageAccounts);
+        var date = CheckDate(request.Date);
+        var amount = CheckAmount(request.Amount);
+
+        await using var db = await _factory.CreateDbContextAsync();
+        var entry = await db.Expenses.Include(e => e.Category).FirstOrDefaultAsync(e => e.Id == id)
+                    ?? throw new AccountingRuleException("That entry no longer exists.");
+        CheckEditable(entry);
+        var category = await RequireCategoryAsync(db, request.CategoryId, AccountKind.Expense);
+        await RequireFileAsync(db, request.FileId);
+
+        // A payment of a supplier bill keeps its supplier and reference, and may not push the bill past its amount.
+        if (entry.SupplierBillId is { } billId)
+        {
+            var bill = await db.SupplierBills.AsNoTracking().FirstAsync(b => b.Id == billId);
+            var others = (await db.Expenses.AsNoTracking().Where(e => e.SupplierBillId == billId && e.Id != id).Select(e => e.Amount).ToListAsync()).Sum();
+            if (others + amount > bill.Amount)
+                throw new AccountingRuleException($"Bill {bill.Reference} is only {await MoneyAsync(bill.Amount)}, and {await MoneyAsync(others)} has already been paid by other payments, so this payment can be at most {await MoneyAsync(bill.Amount - others)}.");
+        }
+        else if (request.SupplierId is { } supplierId && !await db.Suppliers.AnyAsync(s => s.Id == supplierId))
+            throw new AccountingRuleException("The chosen supplier no longer exists.");
+
+        var changes = new List<string>();
+        if (entry.Date != date) changes.Add($"date {entry.Date:yyyy-MM-dd} to {date:yyyy-MM-dd}");
+        if (entry.CategoryId != category.Id) changes.Add($"category {entry.Category?.Name} to {category.Name}");
+        if (entry.Amount != amount) changes.Add($"amount {await MoneyAsync(entry.Amount)} to {await MoneyAsync(amount)}");
+        var description = Clean(request.Description, 1000);
+        if (entry.Description != description) changes.Add("description changed");
+        if (entry.FileId != request.FileId) changes.Add("attachment changed");
+        var supplierId2 = entry.SupplierBillId is null ? request.SupplierId : entry.SupplierId;
+        var reference = entry.SupplierBillId is null ? Clean(request.Reference, 100) : entry.Reference;
+        if (entry.SupplierId != supplierId2) changes.Add("supplier changed");
+        if (entry.Reference != reference) changes.Add("reference changed");
+        if (changes.Count == 0) return;
+
+        entry.Date = date; entry.CategoryId = category.Id; entry.Amount = amount; entry.Description = description;
+        entry.FileId = request.FileId; entry.SupplierId = supplierId2; entry.Reference = reference;
+        await db.SaveChangesAsync();
+        await _audit.LogAsync("Expense edited", $"#{id}: {string.Join("; ", changes)}");
+    }
+
+    public async Task DeleteExpenseAsync(int id)
+    {
+        _user.Require(Permission.ManageAccounts);
+        await using var db = await _factory.CreateDbContextAsync();
+        var entry = await db.Expenses.Include(e => e.Category).FirstOrDefaultAsync(e => e.Id == id)
+                    ?? throw new AccountingRuleException("That entry no longer exists.");
+        CheckEditable(entry);
+
+        db.Expenses.Remove(entry);
+        await db.SaveChangesAsync();
+        await _audit.LogAsync("Expense deleted", $"#{id}: {await MoneyAsync(entry.Amount)} as {entry.Category?.Name} on {entry.Date:yyyy-MM-dd}" +
+                                                 (entry.SupplierBillId is { } b ? $" (payment of bill #{b})" : "") +
+                                                 (entry.Description is null ? "" : $" ({entry.Description.Truncate(120)})"));
+    }
+
+    public async Task UpdateBillAsync(int id, BillRequest request)
+    {
+        _user.Require(Permission.ManageAccounts);
+        var amount = CheckAmount(request.Amount);
+        var reference = Clean(request.Reference, 100) ?? throw new AccountingRuleException("Enter the supplier's invoice number.");
+        var billDate = request.BillDate.Date;
+        if (billDate > Today) throw new AccountingRuleException("The bill date cannot be in the future.");
+        if (billDate < new DateTime(2000, 1, 1)) throw new AccountingRuleException("The bill date is not valid.");
+        if (request.DueDate.Date < billDate) throw new AccountingRuleException("The due date cannot be before the bill date.");
+
+        await using var db = await _factory.CreateDbContextAsync();
+        var bill = await db.SupplierBills.Include(b => b.Supplier).FirstOrDefaultAsync(b => b.Id == id)
+                   ?? throw new AccountingRuleException("That bill no longer exists.");
+        if (bill.IsCancelled) throw new AccountingRuleException("This bill was cancelled, so it is locked.");
+        var supplier = await db.Suppliers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == request.SupplierId)
+                       ?? throw new AccountingRuleException("Choose a supplier.");
+        await RequireFileAsync(db, request.FileId);
+
+        var payments = await db.Expenses.AsNoTracking().Where(e => e.SupplierBillId == id).Select(e => e.Amount).ToListAsync();
+        var paid = payments.Sum();
+        if (amount < paid)
+            throw new AccountingRuleException($"{await MoneyAsync(paid)} has already been paid on this bill, so the amount cannot be lower than that.");
+        if (supplier.Id != bill.SupplierId && payments.Count > 0)
+            throw new AccountingRuleException("Payments are recorded against this supplier, so the supplier cannot be changed.");
+
+        var duplicate = await db.SupplierBills.AsNoTracking().FirstOrDefaultAsync(b =>
+            b.Id != id && b.SupplierId == supplier.Id && !b.IsCancelled && b.Reference.ToLower() == reference.ToLower());
+        if (duplicate is not null)
+            throw new AccountingRuleException($"A bill '{reference}' from {supplier.CompanyName} is already recorded.");
+
+        var changes = new List<string>();
+        if (bill.SupplierId != supplier.Id) changes.Add($"supplier {bill.Supplier?.CompanyName} to {supplier.CompanyName}");
+        if (bill.Reference != reference) changes.Add($"reference {bill.Reference} to {reference}");
+        if (bill.BillDate != billDate) changes.Add($"bill date {bill.BillDate:yyyy-MM-dd} to {billDate:yyyy-MM-dd}");
+        if (bill.DueDate != request.DueDate.Date) changes.Add($"due date {bill.DueDate:yyyy-MM-dd} to {request.DueDate.Date:yyyy-MM-dd}");
+        if (bill.Amount != amount) changes.Add($"amount {await MoneyAsync(bill.Amount)} to {await MoneyAsync(amount)}");
+        var description = Clean(request.Description, 1000);
+        if (bill.Description != description) changes.Add("description changed");
+        if (bill.FileId != request.FileId) changes.Add("attachment changed");
+        if (changes.Count == 0) return;
+
+        bill.SupplierId = supplier.Id; bill.Reference = reference; bill.BillDate = billDate; bill.DueDate = request.DueDate.Date;
+        bill.Amount = amount; bill.Description = description; bill.FileId = request.FileId;
+        await db.SaveChangesAsync();
+        await _audit.LogAsync("Supplier bill edited", $"#{id} {reference}: {string.Join("; ", changes)}");
+    }
+
+    public async Task DeleteBillAsync(int id)
+    {
+        _user.Require(Permission.ManageAccounts);
+        await using var db = await _factory.CreateDbContextAsync();
+        var bill = await db.SupplierBills.Include(b => b.Supplier).FirstOrDefaultAsync(b => b.Id == id)
+                   ?? throw new AccountingRuleException("That bill no longer exists.");
+        if (await db.Expenses.AnyAsync(e => e.SupplierBillId == id))
+            throw new AccountingRuleException("This bill has payments on record, so it cannot be deleted. Delete the payments on the Expenses tab first, or cancel the bill instead.");
+
+        db.SupplierBills.Remove(bill);
+        await db.SaveChangesAsync();
+        await _audit.LogAsync("Supplier bill deleted", $"#{id}: {bill.Supplier?.CompanyName} {bill.Reference}, {await MoneyAsync(bill.Amount)}");
     }
 
     // ------------------------------------------------------------------ receivables and the overview

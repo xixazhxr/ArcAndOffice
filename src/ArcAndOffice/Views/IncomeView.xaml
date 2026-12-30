@@ -44,14 +44,31 @@
                           CanUserAddRows="False" SelectionMode="Single" HeadersVisibility="Column" RowHeight="38"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="*" MinWidth="76" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="*" MinWidth="92" ElementStyle="{StaticResource CenteredCell}" />
                         <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="1.3*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
-                        <DataGridTextColumn Header="Ref." Binding="{Binding Reference}" Width="*" MinWidth="64" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Ref." Binding="{Binding Reference}" Width="*" MinWidth="56" ElementStyle="{StaticResource CenteredCell}" />
                         <DataGridTextColumn Header="Customer" Binding="{Binding Party}" Width="1.4*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" />
                         <DataGridTextColumn Header="Details" Binding="{Binding Description}" Width="1.6*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" />
                         <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="*" MinWidth="80"
                                             ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
-                        <DataGridTextColumn Header="Note" Binding="{Binding Status}" Width="1.1*" MinWidth="70" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Note" Binding="{Binding Status}" Width="1.1*" MinWidth="60" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTemplateColumn Header="Actions" Width="88" MinWidth="88">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Icon="{ui:SymbolIcon Edit20}" ToolTip="Edit this entry" Padding="6" Margin="0,0,4,0"
+                                                   AutomationProperties.Name="Edit entry"
+                                                   Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Delete20}" ToolTip="Delete this entry" Padding="6"
+                                                   AutomationProperties.Name="Delete entry"
+                                                   Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
@@ -59,7 +76,7 @@
 
         <ui:Card Grid.Column="2" Padding="20" VerticalAlignment="Top">
             <StackPanel>
-                <TextBlock Style="{StaticResource SectionHeader}" Text="Record other income" />
+                <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding FormTitle}" />
                 <TextBlock Style="{StaticResource CardCaption}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="You can view income but not record it."
                            Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" />
@@ -82,9 +99,13 @@
                             <ui:Button DockPanel.Dock="Left" Content="Attach file…" Icon="{ui:SymbolIcon Attach24}" Margin="0,0,8,0" Command="{Binding AttachCommand}" />
                             <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding AttachmentName}" ToolTip="{Binding AttachmentName}" />
                         </DockPanel>
-                    <ui:Button HorizontalAlignment="Right" Content="Record income" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding AddCommand}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Cancel edit" Margin="0,0,8,0" Command="{Binding CancelEditCommand}"
+                                   Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <ui:Button Content="{Binding SubmitText}" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding AddCommand}" />
+                    </StackPanel>
                     <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,12,0,0"
-                               Text="A recorded entry cannot be edited or deleted. If it is wrong, reverse it (with a reason) and enter it again." />
+                               Text="Pencil corrects an entry, bin deletes it. Both are logged." />
                 </StackPanel>
             </StackPanel>
         </ui:Card>

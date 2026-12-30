@@ -16,6 +16,12 @@ public interface IUserService
 
     /// <summary>Gives the user a new one-time password and clears any sign-in lock. Returns the password.</summary>
     Task<string> ResetPasswordAsync(int id);
+
+    /// <summary>
+    /// Removes the account for good. Not your own account, and never the last active administrator. The activity log
+    /// keeps the person's name against what they did.
+    /// </summary>
+    Task DeleteAsync(int id);
 }
 
 public sealed class UserService : IUserService
@@ -130,5 +136,25 @@ public sealed class UserService : IUserService
         await db.SaveChangesAsync();
         await _audit.LogAsync("Password reset", $"Account '{user.Username}'");
         return temporary;
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        _session.Require(Permission.ManageUsers);
+        if (_session.User?.Id == id)
+            throw new InvalidOperationException("You cannot delete your own account.");
+
+        await using var db = await _factory.CreateDbContextAsync();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id)
+                   ?? throw new InvalidOperationException("That user no longer exists.");
+
+        // Someone must always be able to manage users, or nobody could fix a mistake.
+        if (user.IsActive && user.Role == UserRole.Administrator
+            && !await db.Users.AnyAsync(u => u.Id != id && u.IsActive && u.Role == UserRole.Administrator))
+            throw new InvalidOperationException("There must always be at least one active administrator.");
+
+        db.Users.Remove(user);
+        await db.SaveChangesAsync();
+        await _audit.LogAsync("User deleted", $"Account '{user.Username}' ({user.Role})");
     }
 }

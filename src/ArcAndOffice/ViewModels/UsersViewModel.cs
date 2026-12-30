@@ -130,6 +130,43 @@ public partial class UsersViewModel : ObservableObject, INavigationAware
         }
     }
 
+    /// <summary>The row's Edit button: opens that person in the form on the right.</summary>
+    [RelayCommand]
+    private void Edit(AppUser? user)
+    {
+        if (user is null) return;
+        SelectedUser = user;
+    }
+
+    /// <summary>Nobody can delete their own account, so the button is off for the signed-in user.</summary>
+    private bool CanDelete(AppUser? user) => user is not null && user.Id != _current.User?.Id;
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private async Task DeleteAsync(AppUser? user)
+    {
+        if (user is null) return;
+        if (!await _dialogs.ConfirmAsync("Delete user",
+                $"Delete the account '{user.Username}' ({user.DisplayName})? They will no longer be able to sign in, and this cannot be undone.\n\n" +
+                "The activity log keeps their name against what they did. To keep the account but stop it being used, " +
+                "untick \"Can sign in\" instead.", "Delete"))
+            return;
+
+        try
+        {
+            await _users.DeleteAsync(user.Id);
+            if (EditingId == user.Id) Cancel();
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or PermissionDeniedException)
+        {
+            await _dialogs.ShowErrorAsync("Could not delete the user", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await _dialogs.ShowErrorAsync("Could not delete the user", ex.InnerException?.Message ?? ex.Message);
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanReset))]
     private async Task ResetPasswordAsync()
     {

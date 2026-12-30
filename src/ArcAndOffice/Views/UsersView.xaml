@@ -39,16 +39,32 @@
                           CanUserAddRows="False" SelectionMode="Single"
                           HeadersVisibility="Column" RowHeight="40">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="1.6*" MinWidth="120"
+                        <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="1.6*" MinWidth="100"
                                             ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
-                        <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="1.2*" MinWidth="100"
+                        <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="1.2*" MinWidth="90"
                                             ElementStyle="{StaticResource CenteredCell}" />
-                        <DataGridTextColumn Header="Role" Binding="{Binding RoleLabel}" Width="*" MinWidth="90"
+                        <DataGridTextColumn Header="Role" Binding="{Binding RoleLabel}" Width="*" MinWidth="112"
                                             ElementStyle="{StaticResource CenteredCell}" />
                         <DataGridTextColumn Header="Status" Binding="{Binding StatusLabel}" Width="*" MinWidth="90"
                                             ElementStyle="{StaticResource CenteredCell}" />
-                        <DataGridTextColumn Header="Last sign-in" Binding="{Binding LastLoginLabel}" Width="1.3*" MinWidth="120"
+                        <DataGridTextColumn Header="Last sign-in" Binding="{Binding LastLoginLabel}" Width="1.3*" MinWidth="150"
                                             ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTemplateColumn Header="Actions" Width="96">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Icon="{ui:SymbolIcon Edit20}" ToolTip="Edit this user" Padding="6" Margin="0,0,4,0"
+                                                   AutomationProperties.Name="Edit user"
+                                                   Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Delete20}" ToolTip="Delete this user" Padding="6"
+                                                   AutomationProperties.Name="Delete user"
+                                                   Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </ui:Card>
@@ -93,6 +109,12 @@
                             <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Appearance="Primary"
                                        Command="{Binding SaveCommand}" />
                         </StackPanel>
+
+                        <!-- Deleting is permanent, so it sits apart from Save -->
+                        <ui:Button Margin="0,18,0,0" HorizontalAlignment="Left" Content="Delete user" Icon="{ui:SymbolIcon Delete20}"
+                                   Appearance="Danger"
+                                   Command="{Binding DeleteCommand}" CommandParameter="{Binding SelectedUser}"
+                                   Visibility="{Binding IsExisting, Converter={StaticResource BoolToVisibilityConverter}}" />
                     </StackPanel>
                 </Grid>
             </ui:Card>

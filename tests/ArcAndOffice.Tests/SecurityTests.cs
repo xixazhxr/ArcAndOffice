@@ -384,6 +384,72 @@ public sealed class AccountTests : IAsyncLifetime
         Assert.False(_session.Has(Permission.ManageUsers));
     }
 
+    // ---- deleting an account
+
+    [Fact]
+    public async Task DeletingAUser_RemovesTheAccount_KeepsTheirHistory_AndIsLogged()
+    {
+        await SignedInAsAdminAsync();
+        var (username, _) = await AddUserAsync(UserRole.Staff, "sara");
+        var sara = (await _users.GetAllAsync()).Single(u => u.Username == username);
+        await _audit.LogAsync("Something sara did", "before she left", username: "sara", userId: sara.Id);
+
+        await _users.DeleteAsync(sara.Id);
+
+        Assert.DoesNotContain(await _users.GetAllAsync(), u => u.Id == sara.Id);
+
+        // She can no longer sign in, her old entries still name her, and the deletion itself is recorded.
+        await _auth.SignOutAsync();
+        Assert.False((await _auth.LoginAsync("sara", "anything at all")).Success);
+        await _auth.LoginAsync("boss", Password);
+        var entries = await _audit.GetRecentAsync();
+        Assert.Contains(entries, e => e.Action == "Something sara did" && e.Username == "sara");
+        var deleted = Assert.Single(entries, e => e.Action == "User deleted");
+        Assert.Contains("sara", deleted.Details);
+    }
+
+    [Fact]
+    public async Task NobodyDeletesTheirOwnAccount_ANonexistentUserIsReported_AndOnlyAdministratorsMayDelete()
+    {
+        await SignedInAsAdminAsync();
+        var boss = (await _users.GetAllAsync()).Single();
+
+        var self = await Assert.ThrowsAsync<InvalidOperationException>(() => _users.DeleteAsync(boss.Id));
+        Assert.Contains("your own account", self.Message);
+        Assert.Single(await _users.GetAllAsync());
+
+        var missing = await Assert.ThrowsAsync<InvalidOperationException>(() => _users.DeleteAsync(9999));
+        Assert.Contains("no longer exists", missing.Message);
+
+        var (staffName, staffPassword) = await AddUserAsync(UserRole.Staff, "intern");
+        var intern = (await _users.GetAllAsync()).Single(u => u.Username == staffName);
+        await _auth.SignOutAsync();
+        Assert.True((await _auth.LoginAsync(staffName, staffPassword)).Success);
+        await Assert.ThrowsAsync<PermissionDeniedException>(() => _users.DeleteAsync(boss.Id));
+        await Assert.ThrowsAsync<PermissionDeniedException>(() => _users.DeleteAsync(intern.Id));
+    }
+
+    [Fact]
+    public async Task TheLastActiveAdministratorCannotBeDeleted_EvenIfTheSessionIsStale()
+    {
+        await SignedInAsAdminAsync();
+        await AddUserAsync(UserRole.Administrator, "deputy");
+        var deputy = (await _users.GetAllAsync()).Single(u => u.Username == "deputy");
+        var boss = (await _users.GetAllAsync()).Single(u => u.Username == "boss");
+
+        // The signed-in session still says "administrator" after the database says otherwise.
+        await using (var db = await _factory.CreateDbContextAsync())
+        {
+            var row = await db.Users.SingleAsync(u => u.Id == boss.Id);
+            row.Role = UserRole.Staff;
+            await db.SaveChangesAsync();
+        }
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _users.DeleteAsync(deputy.Id));
+        Assert.Contains("at least one active administrator", ex.Message);
+        Assert.Contains(await _users.GetAllAsync(), u => u.Id == deputy.Id);
+    }
+
     // ---- the activity log
 
     [Fact]
