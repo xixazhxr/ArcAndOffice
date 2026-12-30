@@ -36,7 +36,8 @@ public interface IDocumentRepository
 }
 
 /// <summary>Stores business documents and enforces their rules, so no screen can get around them.</summary>
-public class DocumentRepository(IDbContextFactory<AppDbContext> factory, ICalculationService calc, ICurrentUser user) : IDocumentRepository
+public class DocumentRepository(IDbContextFactory<AppDbContext> factory, ICalculationService calc, ICurrentUser user,
+    IAuditService? audit = null) : IDocumentRepository
 {
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
@@ -189,8 +190,11 @@ public class DocumentRepository(IDbContextFactory<AppDbContext> factory, ICalcul
         };
         db.Documents.Add(invoice);
         await db.SaveChangesAsync();
+        await audit.TryLogAsync("Invoice drafted", $"From quotation {q.QuotationNumber} for {invoice.ClientCompanyName}, total {Money(invoice.GrandTotal)}");
         return invoice.Id;
     }
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     public Task<int> CreateDeliveryOrderAsync(int invoiceId) => CreateFromInvoiceAsync(invoiceId, DocumentType.DeliveryOrder);
 
@@ -239,6 +243,7 @@ public class DocumentRepository(IDbContextFactory<AppDbContext> factory, ICalcul
 
         db.Documents.Add(draft);
         await db.SaveChangesAsync();
+        await audit.TryLogAsync($"{type.Label()} drafted", $"From invoice {invoice.Number}");
         return draft.Id;
     }
 
@@ -391,6 +396,8 @@ public class DocumentRepository(IDbContextFactory<AppDbContext> factory, ICalcul
         await MarkIssuedAsync(db, draft);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        await audit.TryLogAsync($"{draft.Type.Label()} issued",
+            $"{draft.Number} for {draft.ClientCompanyName}{(draft.Type == DocumentType.DeliveryOrder ? "" : ", " + Money(draft.GrandTotal))}");
         return draft.Number!;
     }
 
@@ -418,6 +425,9 @@ public class DocumentRepository(IDbContextFactory<AppDbContext> factory, ICalcul
         db.Documents.Add(receipt);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        await audit.TryLogAsync("Payment recorded",
+            $"{Money(amount)} on {invoice.Number} from {invoice.ClientCompanyName}, receipt {receipt.Number}" +
+            (receipt.PaymentMethod is null ? "" : $", {receipt.PaymentMethod}"));
         return receipt.Id;
     }
 
@@ -442,14 +452,17 @@ public class DocumentRepository(IDbContextFactory<AppDbContext> factory, ICalcul
         document.VoidReason = reason.Trim();
         document.VoidedAt = document.UpdatedAt = DateTime.Now;
         await db.SaveChangesAsync();
+        await audit.TryLogAsync($"{document.Type.Label()} voided", $"{document.Number} for {document.ClientCompanyName}: {document.VoidReason}");
     }
 
     public async Task DeleteDraftAsync(int id)
     {
         user.Require(Permission.ManageDocuments);
         await using var db = await factory.CreateDbContextAsync();
-        db.Documents.Remove(await GetDraftAsync(db, id));
+        var draft = await GetDraftAsync(db, id);
+        db.Documents.Remove(draft);
         await db.SaveChangesAsync();
+        await audit.TryLogAsync($"Draft {draft.Type.Label().ToLowerInvariant()} deleted", $"For {draft.ClientCompanyName}");
     }
 
     private static async Task<BusinessDocument> GetDraftAsync(AppDbContext db, int id)

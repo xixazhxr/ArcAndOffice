@@ -420,7 +420,7 @@ public sealed class AccountTests : IAsyncLifetime
         var accountant = TestAccess.As(UserRole.Accountant);
         var manager = TestAccess.As(UserRole.Manager);
         var calc = new CalculationService();
-        await new DbInitializer(_factory, calc).InitializeAsync();
+        await new DbInitializer(_factory, calc, seedDemoData: true).InitializeAsync();
 
         // Staff: may create quotations, may not approve, delete or touch invoices / customers / settings.
         var staffQuotations = new QuotationRepository(_factory, staff);

@@ -41,6 +41,9 @@ public interface IFileStorage
     /// <summary>The full path of a stored file. Throws if the names would lead outside the storage folder.</summary>
     Task<string> ResolveAsync(string categoryFolder, string storedFileName);
 
+    /// <summary>The same check against a root that is already known, so a loop over many files does not look the folder up each time.</summary>
+    string ResolveIn(string root, string categoryFolder, string storedFileName);
+
     Task DeleteAsync(string categoryFolder, string storedFileName);
 
     Task<string> HashAsync(string fullPath);
@@ -106,12 +109,15 @@ public sealed class LocalFileStorage : IFileStorage
         }
     }
 
-    public async Task<string> ResolveAsync(string categoryFolder, string storedFileName)
+    public async Task<string> ResolveAsync(string categoryFolder, string storedFileName) =>
+        ResolveIn(await _location.GetRootAsync(), categoryFolder, storedFileName);
+
+    public string ResolveIn(string rootFolder, string categoryFolder, string storedFileName)
     {
         RequirePlainName(categoryFolder, "folder");
         RequirePlainName(storedFileName, "file");
 
-        var root = Path.GetFullPath(await _location.GetRootAsync());
+        var root = Path.GetFullPath(rootFolder);
         var full = Path.GetFullPath(Path.Combine(root, categoryFolder, storedFileName));
         var prefix = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
         if (!full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))

@@ -4,16 +4,38 @@ using ArcAndOffice.Services;
 
 namespace ArcAndOffice.Data;
 
-/// <summary>Applies pending migrations and seeds sample data on first run.</summary>
+/// <summary>
+/// Applies pending migrations and makes the few records the app needs. Sample customers, products and quotations are
+/// only made when demo data is asked for, so a real company never starts with someone else's fake records.
+/// </summary>
 public class DbInitializer
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ICalculationService _calc;
+    private readonly bool _seedDemoData;
 
-    public DbInitializer(IDbContextFactory<AppDbContext> factory, ICalculationService calc)
+    /// <summary>Set this environment variable to 1 to start a new database with sample data (for a demo or for trying the app).</summary>
+    public const string DemoDataVariable = "ARCANDOFFICE_DEMO_DATA";
+
+    public static bool DemoDataRequested => Environment.GetEnvironmentVariable(DemoDataVariable) == "1";
+
+    public DbInitializer(IDbContextFactory<AppDbContext> factory, ICalculationService calc, bool seedDemoData = false)
     {
         _factory = factory;
         _calc = calc;
+        _seedDemoData = seedDemoData;
+    }
+
+    /// <summary>
+    /// True when the database already holds data from an earlier version and this version will change its structure.
+    /// A brand-new database does not count: there is nothing to lose.
+    /// </summary>
+    public async Task<bool> UpgradeNeededAsync()
+    {
+        await using var db = await _factory.CreateDbContextAsync();
+        var applied = await db.Database.GetAppliedMigrationsAsync();
+        var pending = await db.Database.GetPendingMigrationsAsync();
+        return applied.Any() && pending.Any();
     }
 
     public async Task InitializeAsync()
@@ -23,7 +45,10 @@ public class DbInitializer
 
         if (!await db.CompanySettings.AnyAsync())
         {
-            db.CompanySettings.Add(new CompanySettings
+            // A real install starts with an empty company profile for the owner to fill in (Company Settings).
+            db.CompanySettings.Add(!_seedDemoData
+                ? new CompanySettings { DefaultTerms = StandardTerms }
+                : new CompanySettings
             {
                 CompanyName = "Acme Solutions Co., Ltd.",
                 Address = "123 Business Park, Suite 400\nMetro City, 10110",
@@ -63,7 +88,7 @@ public class DbInitializer
                 });
         }
 
-        if (!await db.Customers.AnyAsync())
+        if (_seedDemoData && !await db.Customers.AnyAsync())
         {
             db.Customers.AddRange(
                 new Customer { CompanyName = "Globex Corporation", ContactPerson = "Hank Scorpio", Email = "procurement@globex.example", Phone = "+1 555 0101", Address = "1 Globex Way\nCypress Creek", TaxId = "GLX-778899" },
@@ -72,7 +97,7 @@ public class DbInitializer
                 new Customer { CompanyName = "Stark Industrial", ContactPerson = "Pepper Potts", Email = "orders@stark.example", Phone = "+1 555 0104", Address = "200 Park Avenue\nNew York, NY", TaxId = "STK-998877" });
         }
 
-        if (!await db.CatalogItems.AnyAsync())
+        if (_seedDemoData && !await db.CatalogItems.AnyAsync())
         {
             db.CatalogItems.AddRange(
                 new CatalogItem { Code = "HW-LAP-01", Name = "Business Laptop 14in", Description = "Intel Core Ultra 7, 32GB RAM, 1TB SSD", Unit = "unit", UnitPrice = 1450m, CostPrice = 1180m, TaxRate = 0m },
@@ -86,7 +111,7 @@ public class DbInitializer
 
         await db.SaveChangesAsync();
 
-        if (!await db.Quotations.AnyAsync())
+        if (_seedDemoData && !await db.Quotations.AnyAsync())
         {
             await SeedQuotationsAsync(db);
         }

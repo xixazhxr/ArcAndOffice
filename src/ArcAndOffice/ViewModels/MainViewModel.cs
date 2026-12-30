@@ -57,6 +57,10 @@ public partial class MainViewModel : ObservableObject
 
     public string AppTitle => "ArcAndOffice";
 
+    /// <summary>Shown at the foot of the sidebar, so a screenshot or a phone call can say which version it is.</summary>
+    public string VersionText { get; } =
+        $"ArcAndOffice {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)} · local database";
+
     /// <summary>Raised after sign-out, so the application can show the sign-in window again.</summary>
     public event EventHandler? SignedOut;
 

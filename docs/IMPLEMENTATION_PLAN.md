@@ -187,12 +187,12 @@ The brief (`OfficeHub_Master_Development_Prompt.md`) numbers its own phases; the
 
 | Brief phase | State |
 |---|---|
-| 1. Foundation: login, dashboard, navigation, DI, logging | Done, except Serilog file logging (not added; failures are shown in dialogs and security events go to the activity log) |
+| 1. Foundation: login, dashboard, navigation, DI, logging | Done, including Serilog file logging (daily files in the data folder's `Logs`, 14 kept) |
 | 2. Shared business data: customers, suppliers, company settings, numbering | Done. Document numbering existed already (prefixes in Company Settings) |
 | 3. Company Document Management | Done: upload, categories, search, open, download, metadata, permissions, protected categories, integrity checks, backup. Not built: an in-app PDF viewer (documents open in the default program) |
 | 4. Quotation generator | Existed, then closed against the brief: project name and description, per-status counts on the dashboard, "converted to invoice" view, Print |
 | 5. Invoice generator | Existed, then closed against the brief: invoice summary counts (issued, paid, unpaid, overdue, total invoiced), Download PDF and Print on each row. A quotation is shown as "converted" while it has a live invoice; the stored status stays Approved |
 | 6. Account management: income, expenses, receivables, payables, reports | Done: overview, income (customer payments automatic, other income entered), expenses, supplier bills and payables, receivables, six reports to PDF / Excel, reversals instead of edits, attachments via Company Documents. Not built: adding your own categories, budgets, bank reconciliation, double-entry |
-| 7. Security and finalisation | Partly: roles, lockout, idle lock, activity log (now also every financial entry, reversal and bill action), backups done. Open: audit trail for issuing / voiding invoices and recording payments, PostgreSQL, deployment guide |
+| 7. Security and finalisation | Done except as listed below: roles, lockout, idle lock, activity log for sign-ins, invoice issue/void, payments, financial entries, reversals, customer/product/supplier/settings changes and backups; verified backups, restore from the app, safety backup before an upgrade, no sample data on a real install, large-database timings (3000 quotations, 2500 invoices, 12 000 expenses: every list under a second), a first-run-to-journey test of the real dependency graph, version number, single-file publish script, CI workflow and [docs/DEPLOYMENT.md](DEPLOYMENT.md). **Not built:** PostgreSQL (needed for several PCs at once), a notifications bell, global search, dark theme, code signing, an installer |
 
-Still different from the brief: no sample data should ship to a buyer (the first-run seed still creates sample customers and quotations), and the brief's navy sidebar and blue accent are not used.
+Still different from the brief: the navy sidebar and blue accent are not used (cream / black / orange instead), and the database is SQLite on one PC, not PostgreSQL.

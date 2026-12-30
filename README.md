@@ -21,12 +21,14 @@ dotnet test
 
 `dotnet test` runs the calculation tests (worked examples plus randomised invariant checks), the data, migration and backup tests, and the PDF/XLSX/CSV export tests.
 
-On first launch the app applies the EF Core migrations and seeds sample data: a company profile, 4 customers, 7 catalog items, 3 terms templates and 5 quotations.
+On first launch the app applies the EF Core migrations and starts **empty**: a blank company profile with default terms and three terms templates, no customers, products or quotations. To try it with sample data (a company profile, 4 customers, 7 catalog items and 5 quotations), set `ARCANDOFFICE_DEMO_DATA=1` before the first start on a new data folder.
 
 - **Database:** `%LOCALAPPDATA%\ArcAndOffice\quotations.db`. Delete this file to start fresh.
 - **Upgrading from Quotation Calculation Generator:** on first launch the old `%LOCALAPPDATA%\QuotationCalculationGenerator` folder is moved to `%LOCALAPPDATA%\ArcAndOffice`. If it can't be moved (for example, the old app is still open), the app keeps using the old folder.
 - **Backups:** `%LOCALAPPDATA%\ArcAndOffice\Backups`. See [Backups](#backups).
 - **Another data folder:** set the `ARCANDOFFICE_DATA_DIR` environment variable, e.g. to try an upgrade on a copy of real data.
+- **Log:** `%LOCALAPPDATA%\ArcAndOffice\Logs` (one file a day, 14 kept; *Company Settings → Open log folder*). Start-up, unexpected errors and backup problems are written there.
+- **Installing and running it for real:** see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `tools\publish.ps1` builds a single-file release (zip and checksum) in `artifacts\`.
 - **PDF previews:** written to `%TEMP%\ArcAndOffice\Preview`.
 
 ## Features
@@ -149,10 +151,11 @@ tests/ArcAndOffice.Tests/   xUnit tests (calculations, repositories on a temp SQ
 
 ## Backups
 
-- Every time the app starts, before any database upgrade runs, it makes that day's backup (`Backups\quotations-YYYY-MM-DD.db`) and keeps the newest 14.
+- Every time the app starts, before any database upgrade runs, it makes that day's backup (`Backups\quotations-YYYY-MM-DD.db`), checks that the copy opens and passes SQLite's integrity check, and keeps the newest 14. A copy that fails the check is deleted and a warning is shown.
+- If the new version needs to change the database, a `Backups\before-upgrade-<time>.db` copy is saved first; if it cannot be saved, the upgrade is not run.
 - **Company Settings → Data & Backups → Back up now…** saves a copy anywhere you like (e.g. a USB drive or cloud folder; the automatic backups sit on the same disk as the database).
 - Backups use SQLite's online backup API, so they are consistent even while the app is running.
-- **To restore:** close the app, then copy the backup over `quotations.db` in the data folder (delete any `quotations.db-wal` / `quotations.db-shm` next to it first).
+- **To restore:** *Company Settings → Restore from backup…* (administrators). The file is checked first (damaged, foreign or newer-version files are refused), you are shown what it holds and what will be replaced, your current data is saved as `Backups\before-restore-<time>.db`, and the app restarts with the restored data. Sign-in then uses the accounts in the backup. Copying a backup over `quotations.db` by hand (after deleting the `-wal` and `-shm` files) still works with the app closed.
 
 ## Schema changes
 

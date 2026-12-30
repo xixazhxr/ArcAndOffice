@@ -37,7 +37,7 @@ public sealed class AccountManagementViewModelTests : IAsyncLifetime
         _storage = new LocalFileStorage(new FixedStorageLocation(Path.Combine(_dir, "store")));
         _factory = new PooledDbContextFactory<AppDbContext>(new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite($"Data Source={Path.Combine(_dir, "test.db")};Pooling=False").Options);
-        await new DbInitializer(_factory, _calc).InitializeAsync();
+        await new DbInitializer(_factory, _calc, seedDemoData: true).InitializeAsync();
         _supplier = await new SupplierRepository(_factory, TestAccess.Admin).SaveAsync(new Supplier { CompanyName = "Cable Co" });
         _customer = (await new CustomerRepository(_factory, TestAccess.Admin).GetAllAsync()).First();
     }

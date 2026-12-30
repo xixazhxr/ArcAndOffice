@@ -23,7 +23,7 @@ public sealed class DataAndPdfTests : IAsyncLifetime
             .UseSqlite($"Data Source={Path.Combine(_dir, "test.db")};Pooling=False")
             .Options;
         _factory = new PooledDbContextFactory<AppDbContext>(options);
-        await new DbInitializer(_factory, _calc).InitializeAsync();
+        await new DbInitializer(_factory, _calc, seedDemoData: true).InitializeAsync();
     }
 
     public Task DisposeAsync()

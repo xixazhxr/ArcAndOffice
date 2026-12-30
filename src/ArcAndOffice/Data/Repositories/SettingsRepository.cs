@@ -18,11 +18,13 @@ public class SettingsRepository : ISettingsRepository
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ICurrentUser _user;
+    private readonly IAuditService? _audit;
 
-    public SettingsRepository(IDbContextFactory<AppDbContext> factory, ICurrentUser user)
+    public SettingsRepository(IDbContextFactory<AppDbContext> factory, ICurrentUser user, IAuditService? audit = null)
     {
         _factory = factory;
         _user = user;
+        _audit = audit;
     }
 
     public async Task<CompanySettings> GetAsync()
@@ -42,10 +44,23 @@ public class SettingsRepository : ISettingsRepository
         _user.Require(Permission.ManageSettings);
         await using var db = await _factory.CreateDbContextAsync();
         settings.Id = CompanySettings.SingletonId;
-        var exists = await db.CompanySettings.AnyAsync(s => s.Id == settings.Id);
-        if (exists) db.CompanySettings.Update(settings);
+        var before = await db.CompanySettings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == settings.Id);
+        if (before is not null) db.CompanySettings.Update(settings);
         else db.CompanySettings.Add(settings);
         await db.SaveChangesAsync();
+
+        // Which settings changed, not their values: the bank details and tax id are not for a log.
+        var changed = before is null ? [] : ChangedSettings(before, settings);
+        if (before is null || changed.Count > 0)
+            await _audit.TryLogAsync("Company settings changed", before is null ? "First saved" : string.Join(", ", changed));
+    }
+
+    private static List<string> ChangedSettings(CompanySettings a, CompanySettings b)
+    {
+        var changed = new List<string>();
+        foreach (var p in typeof(CompanySettings).GetProperties().Where(p => p.CanRead && p.CanWrite && p.Name != nameof(CompanySettings.Id)))
+            if (!Equals(p.GetValue(a), p.GetValue(b))) changed.Add(p.Name);
+        return changed;
     }
 
     public async Task<List<TermsTemplate>> GetTermsTemplatesAsync()
@@ -64,11 +79,13 @@ public class SettingsRepository : ISettingsRepository
         {
             existing.Content = template.Content;
             await db.SaveChangesAsync();
+            await _audit.TryLogAsync("Terms template updated", existing.Name);
             return existing;
         }
 
         db.TermsTemplates.Add(template);
         await db.SaveChangesAsync();
+        await _audit.TryLogAsync("Terms template added", template.Name);
         return template;
     }
 
@@ -76,6 +93,8 @@ public class SettingsRepository : ISettingsRepository
     {
         _user.Require(Permission.ManageSettings);
         await using var db = await _factory.CreateDbContextAsync();
+        var name = await db.TermsTemplates.Where(t => t.Id == id).Select(t => t.Name).FirstOrDefaultAsync();
         await db.TermsTemplates.Where(t => t.Id == id).ExecuteDeleteAsync();
+        if (name is not null) await _audit.TryLogAsync("Terms template deleted", name);
     }
 }

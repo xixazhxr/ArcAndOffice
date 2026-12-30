@@ -194,15 +194,15 @@ public sealed class CompanyFileService : ICompanyFileService
         };
 
         var list = await files.ToListAsync();
-        var entries = new List<FileEntry>(list.Count);
-        foreach (var f in list)
-            entries.Add(new FileEntry(f, f.Category!.Name, !await ExistsAsync(f)));
-        return entries;
+        var root = await _storage.GetRootAsync();   // once, not once per file
+        return list.Select(f => new FileEntry(f, f.Category!.Name, !Exists(root, f))).ToList();
     }
 
-    private async Task<bool> ExistsAsync(CompanyFile file)
+    private async Task<bool> ExistsAsync(CompanyFile file) => Exists(await _storage.GetRootAsync(), file);
+
+    private bool Exists(string root, CompanyFile file)
     {
-        try { return File.Exists(await _storage.ResolveAsync(file.Category!.FolderName, file.StoredFileName)); }
+        try { return File.Exists(_storage.ResolveIn(root, file.Category!.FolderName, file.StoredFileName)); }
         catch (InvalidOperationException) { return false; }
     }
 
@@ -386,9 +386,10 @@ public sealed class CompanyFileService : ICompanyFileService
 
         var missing = new List<string>();
         var changed = new List<string>();
+        var root = await _storage.GetRootAsync();
         foreach (var f in files)
         {
-            var path = await _storage.ResolveAsync(f.Category!.FolderName, f.StoredFileName);
+            var path = _storage.ResolveIn(root, f.Category!.FolderName, f.StoredFileName);
             if (!File.Exists(path)) missing.Add(f.Name);
             else if (await _storage.HashAsync(path) != f.Sha256) changed.Add(f.Name);
         }

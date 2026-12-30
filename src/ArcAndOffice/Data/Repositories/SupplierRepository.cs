@@ -15,11 +15,13 @@ public class SupplierRepository : ISupplierRepository
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ICurrentUser _user;
+    private readonly IAuditService? _audit;
 
-    public SupplierRepository(IDbContextFactory<AppDbContext> factory, ICurrentUser user)
+    public SupplierRepository(IDbContextFactory<AppDbContext> factory, ICurrentUser user, IAuditService? audit = null)
     {
         _factory = factory;
         _user = user;
+        _audit = audit;
     }
 
     public async Task<List<Supplier>> GetAllAsync()
@@ -38,9 +40,11 @@ public class SupplierRepository : ISupplierRepository
         await using var db = await _factory.CreateDbContextAsync();
         var entity = supplier.Clone();
         entity.CompanyName = entity.CompanyName.Trim();
-        if (entity.Id == 0) db.Suppliers.Add(entity);
+        var isNew = entity.Id == 0;
+        if (isNew) db.Suppliers.Add(entity);
         else db.Suppliers.Update(entity);
         await db.SaveChangesAsync();
+        await _audit.TryLogAsync(isNew ? "Supplier added" : "Supplier updated", entity.CompanyName);
         return entity;
     }
 
@@ -51,6 +55,8 @@ public class SupplierRepository : ISupplierRepository
         await using var db = await _factory.CreateDbContextAsync();
         if (await db.SupplierBills.AnyAsync(b => b.SupplierId == id))
             throw new InvalidOperationException("This supplier has bills on record, so it is kept for your accounts and cannot be deleted.");
+        var name = await db.Suppliers.Where(s => s.Id == id).Select(s => s.CompanyName).FirstOrDefaultAsync();
         await db.Suppliers.Where(s => s.Id == id).ExecuteDeleteAsync();
+        if (name is not null) await _audit.TryLogAsync("Supplier deleted", name);
     }
 }

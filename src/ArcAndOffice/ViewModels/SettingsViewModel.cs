@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using ArcAndOffice.Data.Repositories;
 using ArcAndOffice.Files;
 using ArcAndOffice.Models;
+using ArcAndOffice.Security;
 using ArcAndOffice.Services;
 
 namespace ArcAndOffice.ViewModels;
@@ -16,18 +17,30 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     private readonly IDialogService _dialogs;
     private readonly IDatabaseBackupService _backup;
     private readonly ICompanyFileService _files;
+    private readonly IAppLifetime _lifetime;
+    private readonly IAuditService _audit;
 
     public SettingsViewModel(ISettingsRepository repository, IDialogService dialogs, IDatabaseBackupService backup,
-        ICompanyFileService files)
+        ICompanyFileService files, IAppLifetime lifetime, IAuditService audit)
     {
         _repository = repository;
         _dialogs = dialogs;
         _backup = backup;
         _files = files;
+        _lifetime = lifetime;
+        _audit = audit;
     }
 
     // Data & backups
     public string BackupDirectory => _backup.BackupDirectory;
+    public string LogDirectory => AppLogging.LogDirectory;
+
+    [RelayCommand]
+    private void OpenLogFolder()
+    {
+        Directory.CreateDirectory(AppLogging.LogDirectory);
+        _dialogs.OpenWithShell(AppLogging.LogDirectory);
+    }
 
     // Company Documents storage
     [ObservableProperty] private string? _documentStoragePath;
@@ -64,6 +77,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         try
         {
             await Task.Run(() => _backup.BackupTo(path));
+            await _audit.TryLogAsync("Database backup made", Path.GetFileName(path));
             StatusMessage = $"Backup saved to {path}";
         }
         catch (Exception ex)
@@ -72,6 +86,48 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
     }
 
+
+    /// <summary>
+    /// Replaces all the data with a backup. The file is checked and the person is told exactly what will be replaced;
+    /// the replacement itself happens at the next start, after the app has closed the database.
+    /// </summary>
+    [RelayCommand]
+    private async Task RestoreBackupAsync()
+    {
+        var path = _dialogs.ShowOpenFileDialog("Choose a backup to restore", "ArcAndOffice backup (*.db)|*.db", _backup.BackupDirectory);
+        if (path is null) return;
+
+        var check = await Task.Run(() => _backup.Verify(path));
+        if (!check.Ok)
+        {
+            await _dialogs.ShowErrorAsync("This backup cannot be used", check.Message);
+            return;
+        }
+
+        var c = check.Contents!;
+        var question =
+            $"Restore '{Path.GetFileName(path)}'?\n\n" +
+            $"It holds {c.Quotations} quotation(s), {c.Documents} invoice and other document(s), {c.Customers} customer(s), " +
+            $"{c.Suppliers} supplier(s), {c.Users} user account(s) and records for {c.Files} company document(s).\n\n" +
+            "Everything in ArcAndOffice will be replaced by what is in this file: quotations, invoices, accounts, user accounts and " +
+            "passwords, and the activity log. Anything entered since the backup was made will not be in it.\n\n" +
+            "The current data is saved first as a \"before-restore\" backup, so this can be undone. The documents folder is not changed. " +
+            "The app will restart.";
+        if (!await _dialogs.ConfirmAsync("Restore from backup", question, "Restore and restart")) return;
+
+        try
+        {
+            _backup.StageRestore(path);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or PermissionDeniedException)
+        {
+            await _dialogs.ShowErrorAsync("The restore could not be started", ex.Message);
+            return;
+        }
+
+        await _audit.TryLogAsync("Database restore scheduled", Path.GetFileName(path));
+        _lifetime.Restart();
+    }
     [RelayCommand]
     private void OpenBackupFolder()
     {

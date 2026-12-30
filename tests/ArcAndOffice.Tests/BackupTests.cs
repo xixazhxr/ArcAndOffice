@@ -19,7 +19,7 @@ public sealed class BackupTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Directory.CreateDirectory(_dir);
-        await new DbInitializer(Factory(DbPath), new CalculationService()).InitializeAsync();
+        await new DbInitializer(Factory(DbPath), new CalculationService(), seedDemoData: true).InitializeAsync();
     }
 
     public Task DisposeAsync()

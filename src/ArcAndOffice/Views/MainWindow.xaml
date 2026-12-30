@@ -52,7 +52,7 @@
 
                 <TextBlock DockPanel.Dock="Bottom" Margin="8,8,0,0" FontSize="11"
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                           Text="Local SQLite database · QuestPDF" />
+                           Text="{Binding VersionText}" />
 
                 <!-- Who is signed in -->
                 <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="12,10" CornerRadius="6" BorderThickness="1"

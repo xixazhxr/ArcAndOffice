@@ -15,11 +15,13 @@ public class CatalogRepository : ICatalogRepository
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ICurrentUser _user;
+    private readonly IAuditService? _audit;
 
-    public CatalogRepository(IDbContextFactory<AppDbContext> factory, ICurrentUser user)
+    public CatalogRepository(IDbContextFactory<AppDbContext> factory, ICurrentUser user, IAuditService? audit = null)
     {
         _factory = factory;
         _user = user;
+        _audit = audit;
     }
 
     public async Task<List<CatalogItem>> GetAllAsync(bool activeOnly = false)
@@ -36,9 +38,11 @@ public class CatalogRepository : ICatalogRepository
         _user.Require(Permission.ManageCatalog);
         await using var db = await _factory.CreateDbContextAsync();
         var entity = item.Clone();
-        if (entity.Id == 0) db.CatalogItems.Add(entity);
+        var isNew = entity.Id == 0;
+        if (isNew) db.CatalogItems.Add(entity);
         else db.CatalogItems.Update(entity);
         await db.SaveChangesAsync();
+        await _audit.TryLogAsync(isNew ? "Product added" : "Product updated", $"{entity.DisplayName}, price {entity.UnitPrice.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}");
         return entity;
     }
 
@@ -46,6 +50,8 @@ public class CatalogRepository : ICatalogRepository
     {
         _user.Require(Permission.ManageCatalog);
         await using var db = await _factory.CreateDbContextAsync();
+        var name = await db.CatalogItems.Where(c => c.Id == id).Select(c => c.Name).FirstOrDefaultAsync();
         await db.CatalogItems.Where(c => c.Id == id).ExecuteDeleteAsync();
+        if (name is not null) await _audit.TryLogAsync("Product deleted", name);
     }
 }

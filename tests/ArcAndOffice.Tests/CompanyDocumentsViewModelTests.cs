@@ -25,7 +25,7 @@ internal sealed class FakeDialogs : IDialogService
     public Task ShowErrorAsync(string title, string message) { Errors.Add((title, message)); return Task.CompletedTask; }
     public Task<bool> ConfirmAsync(string title, string message, string confirmText = "Yes", string cancelText = "Cancel") => Task.FromResult(ConfirmAnswer);
     public string? ShowSaveFileDialog(string title, string filter, string defaultFileName) => NextSavePath;
-    public string? ShowOpenFileDialog(string title, string filter) => NextOpenPath;
+    public string? ShowOpenFileDialog(string title, string filter, string? initialDirectory = null) => NextOpenPath;
     public string? ShowFolderDialog(string title) => null;
     public string? NextPrompt { get; set; }
     public List<string> Prompts { get; } = new();
@@ -51,7 +51,7 @@ public sealed class CompanyDocumentsViewModelTests : IAsyncLifetime
         _storage = new LocalFileStorage(new FixedStorageLocation(Path.Combine(_dir, "store")));
         _factory = new PooledDbContextFactory<AppDbContext>(new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite($"Data Source={Path.Combine(_dir, "test.db")};Pooling=False").Options);
-        await new DbInitializer(_factory, _calc).InitializeAsync();   // also gives us sample customers and quotations
+        await new DbInitializer(_factory, _calc, seedDemoData: true).InitializeAsync();   // also gives us sample customers and quotations
     }
 
     public Task DisposeAsync()

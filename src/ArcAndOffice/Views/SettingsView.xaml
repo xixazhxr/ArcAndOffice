@@ -180,7 +180,16 @@
                                 <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap"
                                            Text="A backup is made automatically each day the app starts (the last 14 are kept). To restore, close the app and copy a backup over quotations.db in the data folder." />
                                 <TextBox Text="{Binding BackupDirectory, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,10" />
+                                <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap"
+                                           Text="The application log (start-up, backups and any unexpected error, one file a day, the last 14 kept) is here. Look through it before sending it to anyone: error messages can contain names and file paths." />
+                                <DockPanel Margin="0,0,0,10">
+                                    <ui:Button DockPanel.Dock="Right" Content="Open log folder" Icon="{ui:SymbolIcon DocumentText24}" Margin="8,0,0,0" Command="{Binding OpenLogFolderCommand}" />
+                                    <TextBox Text="{Binding LogDirectory, Mode=OneWay}" IsReadOnly="True" />
+                                </DockPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <ui:Button Content="Restore from backup…" Icon="{ui:SymbolIcon ArrowUndo24}" Margin="0,0,8,0"
+                                               ToolTip="Replace all the data with a backup. The current data is saved first."
+                                               Command="{Binding RestoreBackupCommand}" />
                                     <ui:Button Content="Open backups folder" Icon="{ui:SymbolIcon FolderOpen24}" Margin="0,0,8,0"
                                                Command="{Binding OpenBackupFolderCommand}" />
                                     <ui:Button Content="Back up now…" Icon="{ui:SymbolIcon DatabaseArrowDown20}" Appearance="Primary"

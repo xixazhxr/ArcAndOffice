@@ -56,3 +56,24 @@ public sealed class AuditService : IAuditService
         return await query.OrderByDescending(e => e.Id).Take(count).ToListAsync();
     }
 }
+
+/// <summary>How the data layer writes to the activity log without ever failing the action it is recording.</summary>
+public static class AuditExtensions
+{
+    /// <summary>
+    /// Writes an entry if an audit service is present. By then the business change is already saved, so a problem writing
+    /// the entry is reported in the application log instead of being thrown at someone whose invoice was in fact issued.
+    /// </summary>
+    public static async Task TryLogAsync(this IAuditService? audit, string action, string? details = null)
+    {
+        if (audit is null) return;
+        try
+        {
+            await audit.LogAsync(action, details);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "Could not write the activity log entry '{Action}'", action);
+        }
+    }
+}

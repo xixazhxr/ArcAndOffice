@@ -25,11 +25,13 @@ public partial class QuotationRepository : IQuotationRepository
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ICurrentUser _user;
+    private readonly IAuditService? _audit;
 
-    public QuotationRepository(IDbContextFactory<AppDbContext> factory, ICurrentUser user)
+    public QuotationRepository(IDbContextFactory<AppDbContext> factory, ICurrentUser user, IAuditService? audit = null)
     {
         _factory = factory;
         _user = user;
+        _audit = audit;
     }
 
     /// <summary>Approving or rejecting is a manager's decision, so it needs more than the right to edit.</summary>
@@ -74,6 +76,7 @@ public partial class QuotationRepository : IQuotationRepository
             foreach (var item in quotation.Items) { item.Id = 0; item.QuotationId = 0; item.Quotation = null; }
             db.Quotations.Add(quotation);
             await db.SaveChangesAsync();
+            await _audit.TryLogAsync("Quotation created", Describe(quotation));
             return quotation;
         }
 
@@ -90,9 +93,12 @@ public partial class QuotationRepository : IQuotationRepository
                 throw new InvalidOperationException(
                     $"{existing.QuotationNumber} has been issued ({existing.Status}) and cannot go back to Draft. Create a new revision instead.");
 
+            var before = existing.Status;
             existing.Status = quotation.Status;
             existing.UpdatedAt = quotation.UpdatedAt;
             await db.SaveChangesAsync();
+            if (before != existing.Status)
+                await _audit.TryLogAsync("Quotation status changed", $"{existing.QuotationNumber}: {before} to {existing.Status}");
             return existing;
         }
 
@@ -118,6 +124,7 @@ public partial class QuotationRepository : IQuotationRepository
         }).ToList();
 
         await db.SaveChangesAsync();
+        await _audit.TryLogAsync("Quotation saved", Describe(existing));
         return existing;
     }
 
@@ -134,9 +141,11 @@ public partial class QuotationRepository : IQuotationRepository
             throw new InvalidOperationException(
                 $"{q.QuotationNumber} has been issued ({q.Status}) and cannot go back to Draft. Create a new revision instead.");
 
+        var previous = q.Status;
         q.Status = status;
         q.UpdatedAt = DateTime.Now;
         await db.SaveChangesAsync();
+        await _audit.TryLogAsync("Quotation status changed", $"{q.QuotationNumber}: {previous} to {status}");
     }
 
     public async Task DeleteAsync(int id)
@@ -153,7 +162,11 @@ public partial class QuotationRepository : IQuotationRepository
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.ParentQuotationId, (int?)null));
         db.Quotations.Remove(q);
         await db.SaveChangesAsync();
+        await _audit.TryLogAsync("Quotation deleted", $"{q.QuotationNumber} for {q.ClientCompanyName}, {q.GrandTotal.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}");
     }
+
+    private static string Describe(Quotation q) =>
+        $"{q.QuotationNumber} for {q.ClientCompanyName}, {q.Status}, {q.GrandTotal.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}";
 
     public async Task<bool> NumberExistsAsync(string number, int excludeId)
     {

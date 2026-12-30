@@ -33,7 +33,7 @@ public sealed class AccountingTests : IAsyncLifetime
         Directory.CreateDirectory(_dir);
         _factory = new PooledDbContextFactory<AppDbContext>(new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite($"Data Source={Path.Combine(_dir, "test.db")};Pooling=False").Options);
-        await new DbInitializer(_factory, _calc).InitializeAsync();   // sample customers and approved / sent quotations
+        await new DbInitializer(_factory, _calc, seedDemoData: true).InitializeAsync();   // sample customers and approved / sent quotations
         _supplier = await new SupplierRepository(_factory, TestAccess.Admin).SaveAsync(new Supplier { CompanyName = "Cable Co" });
     }
 

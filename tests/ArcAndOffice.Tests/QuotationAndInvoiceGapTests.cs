@@ -29,7 +29,7 @@ public sealed class QuotationAndInvoiceGapTests : IAsyncLifetime
         QuestPDF.Settings.License = LicenseType.Community;
         _factory = new PooledDbContextFactory<AppDbContext>(new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite($"Data Source={Path.Combine(_dir, "test.db")};Pooling=False").Options);
-        await new DbInitializer(_factory, _calc).InitializeAsync();
+        await new DbInitializer(_factory, _calc, seedDemoData: true).InitializeAsync();
         _quotations = new QuotationRepository(_factory, TestAccess.Admin);
         _documents = new DocumentRepository(_factory, _calc, TestAccess.Admin);
     }

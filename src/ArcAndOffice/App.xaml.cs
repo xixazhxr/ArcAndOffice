@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Infrastructure;
+using Serilog;
 using ArcAndOffice.Accounting;
 using ArcAndOffice.Data;
 using ArcAndOffice.Data.Repositories;
@@ -28,20 +29,23 @@ public partial class App : Application
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
-    private static ServiceProvider ConfigureServices()
+    internal static ServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
 
         // Data
         services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(AppPaths.ConnectionString));
-        services.AddSingleton<DbInitializer>();
+        services.AddSingleton(sp => new DbInitializer(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(),
+            sp.GetRequiredService<ICalculationService>(), DbInitializer.DemoDataRequested));
         services.AddSingleton<IQuotationRepository, QuotationRepository>();
         services.AddSingleton<ICustomerRepository, CustomerRepository>();
         services.AddSingleton<IDocumentRepository, DocumentRepository>();
         services.AddSingleton<ICatalogRepository, CatalogRepository>();
         services.AddSingleton<ISettingsRepository, SettingsRepository>();
         services.AddSingleton<ISupplierRepository, SupplierRepository>();
-        services.AddSingleton<IDatabaseBackupService>(_ => new DatabaseBackupService(AppPaths.DatabasePath, AppPaths.BackupDirectory));
+        services.AddSingleton<IDatabaseBackupService>(sp => new DatabaseBackupService(AppPaths.DatabasePath, AppPaths.BackupDirectory,
+            user: sp.GetRequiredService<ICurrentUser>()));
+        services.AddSingleton<IAppLifetime, AppLifetime>();
 
         // Security: who is signed in, passwords, the activity log
         services.AddSingleton(TimeProvider.System);
@@ -108,9 +112,37 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppLogging.Initialize();
+        Log.Information("Starting ArcAndOffice {Version} on {OS}, .NET {Runtime}. Data folder: {DataFolder}. Demo data: {Demo}",
+            typeof(App).Assembly.GetName().Version, Environment.OSVersion.VersionString, Environment.Version, AppPaths.DataDirectory, DbInitializer.DemoDataRequested);
 
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            Log.Fatal(args.ExceptionObject as Exception, "Unhandled exception (terminating: {Terminating})", args.IsTerminating);
+            Log.CloseAndFlush();
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Log.Error(args.Exception, "A background task failed and nobody was waiting for it");
+            args.SetObserved();
+        };
+
+        AppLifetime.WaitForPreviousCopy(e.Args);   // after a restore the new copy starts while the old one is still closing
         _services = ConfigureServices();
+
+        // A restore chosen in Company Settings is applied here, before anything has opened the database.
+        RestoreOutcome? restored = null;
+        try
+        {
+            restored = _services.GetRequiredService<IDatabaseBackupService>().ApplyPendingRestore();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "A staged restore could not be applied");
+            MessageBox.Show($"The restore could not be finished, so your data was left as it was:\n\n{ex.Message}",
+                "ArcAndOffice", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
 
         // Back up before migrations run, so an upgrade can always be undone. A failed backup must not stop the app.
         try
@@ -119,6 +151,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
+            Log.Warning(ex, "The automatic backup could not be made");
             MessageBox.Show($"The automatic backup could not be made:\n\n{ex.Message}\n\nThe app will start anyway. " +
                             "You can make a backup from Company Settings.",
                 "ArcAndOffice", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -126,14 +159,57 @@ public partial class App : Application
 
         try
         {
-            await _services.GetRequiredService<DbInitializer>().InitializeAsync();
+            var initializer = _services.GetRequiredService<DbInitializer>();
+
+            // An upgrade changes the structure of real data. If the safety copy cannot be made (a full disk, say), stop
+            // rather than go ahead without one: the old version of the app will still open the old data.
+            if (File.Exists(AppPaths.DatabasePath) && await initializer.UpgradeNeededAsync())
+            {
+                var beforeUpgrade = Path.Combine(AppPaths.BackupDirectory, $"before-upgrade-{DateTime.Now:yyyyMMdd-HHmmss}.db");
+                try
+                {
+                    _services.GetRequiredService<IDatabaseBackupService>().BackupTo(beforeUpgrade);
+                    Log.Information("This version changes the database structure. A safety copy was saved as {File}", Path.GetFileName(beforeUpgrade));
+                }
+                catch (Exception ex)
+                {
+                    Log.Fatal(ex, "The safety backup before an upgrade could not be made");
+                    AppLogging.Close();
+                    MessageBox.Show($"This version needs to update your data, and the safety copy it makes first could not be saved:\n\n{ex.Message}\n\n" +
+                                    "Nothing has been changed. Free some disk space, or check that the Backups folder can be written to, then start the app again.",
+                        "ArcAndOffice", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Shutdown(-1);
+                    return;
+                }
+            }
+
+            await initializer.InitializeAsync();
         }
         catch (Exception ex)
         {
+            Log.Fatal(ex, "The database could not be initialized");
+            AppLogging.Close();
             MessageBox.Show($"The database could not be initialized:\n\n{ex.Message}\n\nLocation: {AppPaths.DatabasePath}",
                 "ArcAndOffice", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(-1);
             return;
+        }
+
+        Log.Information("The database is ready");
+
+        if (restored is not null)
+        {
+            var safety = restored.SafetyBackupPath is null ? "" : $" The data it replaced was saved as {Path.GetFileName(restored.SafetyBackupPath)} in the Backups folder.";
+            try
+            {
+                await _services.GetRequiredService<IAuditService>().LogAsync("Database restored", $"From {restored.SourceName}.{safety}", username: "(system)");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Could not record the restore in the activity log");
+            }
+            MessageBox.Show($"Your data was restored from {restored.SourceName}.{safety}",
+                "ArcAndOffice", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         // Every window (sign-in, change password, main) is re-coloured once it has opened; see ApplyPalette.
@@ -208,15 +284,24 @@ public partial class App : Application
     {
         _services?.GetService<ICompanyFileService>()?.ClearPreviews();
         _services?.Dispose();
+        Log.Information("ArcAndOffice closed (exit code {Code})", e.ApplicationExitCode);
+        AppLogging.Close();
         base.OnExit(e);
     }
 
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         if (e.Exception is PermissionDeniedException denied)
+        {
+            Log.Information("Refused: {Message}", denied.Message);
             MessageBox.Show(denied.Message, "Not allowed", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
         else
-            MessageBox.Show(e.Exception.Message, "Unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
+        {
+            Log.Error(e.Exception, "Unexpected error shown to the user");
+            MessageBox.Show($"{e.Exception.Message}\n\nThe details were saved in the log. Company Settings has a button that opens the log folder.",
+                "Unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
         e.Handled = true;
     }
 }

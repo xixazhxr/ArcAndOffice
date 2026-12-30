@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using Microsoft.Win32;
 using WpfUiMessageBox = Wpf.Ui.Controls.MessageBox;
 using WpfUiMessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
@@ -12,7 +13,7 @@ public interface IDialogService
     Task ShowErrorAsync(string title, string message);
     Task<bool> ConfirmAsync(string title, string message, string confirmText = "Yes", string cancelText = "Cancel");
     string? ShowSaveFileDialog(string title, string filter, string defaultFileName);
-    string? ShowOpenFileDialog(string title, string filter);
+    string? ShowOpenFileDialog(string title, string filter, string? initialDirectory = null);
     string? ShowFolderDialog(string title);
 
     /// <summary>Asks for a line of text (a reason, for example). Returns null if the person cancels.</summary>
@@ -85,9 +86,10 @@ public class DialogService : IDialogService
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
-    public string? ShowOpenFileDialog(string title, string filter)
+    public string? ShowOpenFileDialog(string title, string filter, string? initialDirectory = null)
     {
         var dialog = new OpenFileDialog { Title = title, Filter = filter, CheckFileExists = true };
+        if (initialDirectory is not null && Directory.Exists(initialDirectory)) dialog.InitialDirectory = initialDirectory;
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 

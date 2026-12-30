@@ -26,7 +26,7 @@ public sealed class DocumentRepositoryTests : IAsyncLifetime
     {
         Directory.CreateDirectory(_dir);
         _factory = Open("test.db");
-        await new DbInitializer(_factory, _calc).InitializeAsync();
+        await new DbInitializer(_factory, _calc, seedDemoData: true).InitializeAsync();
         _docs = new DocumentRepository(_factory, _calc, TestAccess.Admin);
         _quotations = new QuotationRepository(_factory, TestAccess.Admin);
     }
