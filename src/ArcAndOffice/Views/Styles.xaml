@@ -198,12 +198,12 @@
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border x:Name="Badge" CornerRadius="4" Padding="8,3,7,3" MinWidth="104"
                                             Background="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ComboBox}, Converter={StaticResource StatusToBrushConverter}}">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Grid>
                                             <TextBlock Text="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                                       Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                            <Path Data="M0,0 L4,4 L8,0" Stroke="White" StrokeThickness="1.5" Margin="7,1,0,0"
-                                                  VerticalAlignment="Center" />
-                                        </StackPanel>
+                                                       Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                            <Path Data="M0,0 L4,4 L8,0" Stroke="White" StrokeThickness="1.5" Margin="0,1,0,0"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
