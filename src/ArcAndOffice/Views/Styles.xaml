@@ -14,6 +14,7 @@
     <conv:DiscountTypeToLabelConverter x:Key="DiscountTypeToLabelConverter" />
     <conv:IsIssuedConverter x:Key="IsIssuedConverter" />
     <conv:EqualsParameterConverter x:Key="EqualsParameterConverter" />
+    <conv:LastColumnSeparatorConverter x:Key="LastColumnSeparatorConverter" />
 
     <!-- View-model-first navigation: each page view model is rendered by its view. -->
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
@@ -295,7 +296,7 @@
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="1,1,0,0" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="ColumnHeaderHeight" Value="40" />
         <!-- WPF-UI sets RowStyle explicitly, which beats an implicit DataGridRow style, so point at ours: its default row draws a 3px selection mark that pushes the selected row (and the whole grid) 3px sideways. -->
         <Setter Property="RowStyle" Value="{DynamicResource {x:Type DataGridRow}}" />
@@ -324,8 +325,13 @@
                     <Grid>
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
                                 Padding="{TemplateBinding Padding}">
+                            <Border.BorderThickness>
+                                <MultiBinding Converter="{StaticResource LastColumnSeparatorConverter}" ConverterParameter="header">
+                                    <Binding Path="Column.DisplayIndex" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    <Binding Path="Columns.Count" RelativeSource="{RelativeSource AncestorType=DataGrid}" />
+                                </MultiBinding>
+                            </Border.BorderThickness>
                             <Grid HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
                                 <ContentPresenter RecognizesAccessKey="True" />
@@ -434,8 +440,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridCell">
                     <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
-                            BorderThickness="0,0,1,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                             SnapsToDevicePixels="True">
+                        <Border.BorderThickness>
+                            <MultiBinding Converter="{StaticResource LastColumnSeparatorConverter}">
+                                <Binding Path="Column.DisplayIndex" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Columns.Count" RelativeSource="{RelativeSource AncestorType=DataGrid}" />
+                            </MultiBinding>
+                        </Border.BorderThickness>
                         <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                           SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
                     </Border>

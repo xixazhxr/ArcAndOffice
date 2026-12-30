@@ -90,6 +90,24 @@ public class ZeroToVisibilityConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
+/// <summary>
+/// Border for a grid cell or column heading: a 1px separator on the right, except in the last column (the grid's own
+/// border closes the table there, so there is no double line). Values: the column's display index and the column count.
+/// The parameter "header" adds the 1px line under a column heading.
+/// </summary>
+public class LastColumnSeparatorConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var bottom = parameter as string == "header" ? 1 : 0;
+        var right = values.Length == 2 && values[0] is int index && values[1] is int count && index < count - 1 ? 1 : 0;
+        return new Thickness(0, 0, right, bottom);
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
 /// <summary>True when the bound text equals the converter parameter (used to mark the active filter chip).</summary>
 public class EqualsParameterConverter : IValueConverter
 {
