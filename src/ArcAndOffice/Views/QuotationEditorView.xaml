@@ -24,11 +24,11 @@
 
         <!-- Header + actions -->
         <Grid Grid.Row="0" Margin="0,0,0,16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0">
                 <StackPanel Orientation="Horizontal">
                     <ui:Button Icon="{ui:SymbolIcon ArrowLeft24}" ToolTip="Back to dashboard" Padding="6" Margin="0,0,12,0"
                                VerticalAlignment="Center" Command="{Binding BackToDashboardCommand}" />
@@ -43,7 +43,7 @@
                            Text="{Binding StatusMessage, TargetNullValue='Fill in the details below — totals update as you type.'}" />
             </StackPanel>
 
-            <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+            <WrapPanel Grid.Row="1" Margin="0,14,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
                 <ui:ProgressRing IsIndeterminate="True" Width="22" Height="22" Margin="0,0,10,0"
                                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <ui:Button Content="Save Draft" Icon="{ui:SymbolIcon Save24}" Margin="0,0,6,0"

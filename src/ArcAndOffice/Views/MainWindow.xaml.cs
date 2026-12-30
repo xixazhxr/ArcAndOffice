@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Windows.Data;
 using ArcAndOffice.ViewModels;
 using Wpf.Ui.Controls;
 
@@ -10,6 +12,9 @@ public partial class MainWindow : FluentWindow
     {
         DataContext = viewModel;
         InitializeComponent();
+
+        // The sidebar lists pages under headings (Sales, Directory, ...); the view model only knows each page's Group.
+        CollectionViewSource.GetDefaultView(viewModel.MenuItems).GroupDescriptions.Add(new PropertyGroupDescription("Group"));
 
         // When the lock screen appears, put the cursor in its password box.
         UnlockBox.IsVisibleChanged += (_, e) =>

@@ -26,8 +26,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
-                    <Border Background="{StaticResource BrandTileBrush}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                        <Path Data="{StaticResource Geometry.BrandAmpersand}" Fill="{StaticResource BrandMarkBrush}"
+                    <Border Background="{DynamicResource BrandTileBrush}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                        <Path Data="{StaticResource Geometry.BrandAmpersand}" Fill="{DynamicResource BrandMarkBrush}"
                               Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
@@ -45,8 +45,8 @@
                 <ControlTemplate TargetType="ContentControl">
                     <Viewbox Stretch="Uniform">
                         <Canvas Width="563.5" Height="95.4">
-                            <Path Data="{StaticResource Geometry.BrandWordmark}" Fill="{StaticResource BrandTextBrush}" />
-                            <Path Data="{StaticResource Geometry.BrandWordmarkAmpersand}" Fill="{StaticResource BrandMarkBrush}" />
+                            <Path Data="{StaticResource Geometry.BrandWordmark}" Fill="{DynamicResource BrandTextBrush}" />
+                            <Path Data="{StaticResource Geometry.BrandWordmarkAmpersand}" Fill="{DynamicResource BrandMarkBrush}" />
                         </Canvas>
                     </Viewbox>
                 </ControlTemplate>

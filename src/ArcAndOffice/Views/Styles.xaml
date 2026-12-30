@@ -13,6 +13,7 @@
     <conv:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter" />
     <conv:DiscountTypeToLabelConverter x:Key="DiscountTypeToLabelConverter" />
     <conv:IsIssuedConverter x:Key="IsIssuedConverter" />
+    <conv:EqualsParameterConverter x:Key="EqualsParameterConverter" />
 
     <!-- View-model-first navigation: each page view model is rendered by its view. -->
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
@@ -56,10 +57,20 @@
     </DataTemplate>
 
     <!-- Typography -->
+    <!-- Page titles and section headings use the logo typeface; see Typography.xaml -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="26" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Serif}" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <!-- Small tracked heading above a page title or card caption (set the text in capitals) -->
+    <Style x:Key="Overline" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
     </Style>
 
     <Style x:Key="PageSubtitle" TargetType="TextBlock">
@@ -69,8 +80,9 @@
     </Style>
 
     <Style x:Key="SectionHeader" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="16" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Serif}" />
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Margin" Value="0,0,0,12" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
@@ -87,9 +99,11 @@
     </Style>
 
     <Style x:Key="CardValue" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Font.Serif}" />
+        <Setter Property="Typography.NumeralStyle" Value="Lining" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
-        <Setter Property="FontSize" Value="28" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Margin" Value="0,6,0,2" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
@@ -101,6 +115,7 @@
     </Style>
 
     <Style x:Key="SummaryValue" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -275,12 +290,12 @@
     <Thickness x:Key="TableEditableCellPadding">2,0</Thickness>
 
     <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
-        <Setter Property="GridLinesVisibility" Value="All" />
-        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="#E8E1D3" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="1,1,0,0" />
-        <Setter Property="ColumnHeaderHeight" Value="38" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="ColumnHeaderHeight" Value="40" />
         <Setter Property="Background" Value="Transparent" />
         <Style.Resources>
             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent" />
@@ -289,12 +304,13 @@
     </Style>
 
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,1,1" />
+        <Setter Property="Background" Value="#F3EDE1" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="#CFC5B2" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
         <Setter Property="Padding" Value="{StaticResource TableCellPadding}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -381,10 +397,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            <Setter TargetName="RowBorder" Property="Background" Value="#F6F0E4" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            <Setter TargetName="RowBorder" Property="Background" Value="{StaticResource SelectedRowBrush}" />
                             <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -437,6 +453,8 @@
 
     <!-- Cell text: no extra margin, the cell padding already matches the header padding. -->
     <Style x:Key="RightAlignedCell" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -459,5 +477,155 @@
     <Style x:Key="CenteredCheckCell" TargetType="CheckBox" BasedOn="{x:Static DataGridCheckBoxColumn.DefaultElementStyle}">
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Keyboard focus ring for dark and tinted controls; WPF shows a FocusVisualStyle only after Tab or arrow keys, never after a mouse click. -->
+    <Style x:Key="FocusRing.Light">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-1" RadiusX="8" RadiusY="8" StrokeThickness="2" SnapsToDevicePixels="True"
+                               Stroke="{StaticResource SidebarTextBrush}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FocusRing.Dark">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-2" RadiusX="11" RadiusY="11" StrokeThickness="2" SnapsToDevicePixels="True"
+                               Stroke="{DynamicResource TextFillColorPrimaryBrush}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Sidebar ===== -->
+    <Style x:Key="Nav.GroupHeader" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
+        <Setter Property="Foreground" Value="{StaticResource SidebarMutedBrush}" />
+        <Setter Property="Margin" Value="12,12,0,4" />
+    </Style>
+
+    <Style x:Key="Nav.Item" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing.Light}" />
+        <Setter Property="Foreground" Value="{StaticResource SidebarTextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Bd" Height="36" Margin="0,1" CornerRadius="8" Padding="12,0,8,0" Background="Transparent">
+                        <Grid>
+                            <Rectangle x:Name="Bar" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Margin="-12,0,0,0"
+                                       HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"
+                                       Fill="{StaticResource SidebarAccentBrush}" />
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SidebarHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SidebarActiveBrush}" />
+                            <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="#FFFFFF" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Quiet buttons for the signed-in card at the foot of the sidebar -->
+    <Style x:Key="Sidebar.Button" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing.Light}" />
+        <Setter Property="Foreground" Value="{StaticResource SidebarTextBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" CornerRadius="6" Padding="6,6" Background="Transparent"
+                            BorderThickness="1" BorderBrush="{StaticResource SidebarLineBrush}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SidebarHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SidebarActiveBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Dashboard pieces ===== -->
+    <!-- Rounded tile behind a card's icon -->
+    <Style x:Key="IconChip" TargetType="Border">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="{StaticResource AccentTintBrush}" />
+    </Style>
+
+    <!-- Status filter chip: Tag is true while this chip is the active filter -->
+    <Style x:Key="FilterChip" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing.Dark}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" CornerRadius="10" Padding="14,10" BorderThickness="1"
+                            Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentTintBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ChipCount" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Font.Serif}" />
+        <Setter Property="Typography.NumeralStyle" Value="Lining" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <!-- Thin orange progress bar -->
+    <Style x:Key="ThinProgress" TargetType="ProgressBar">
+        <Setter Property="Height" Value="5" />
+        <Setter Property="Maximum" Value="1" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border CornerRadius="2.5" Background="#EADFCB" />
+                        <Border x:Name="PART_Track">
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2.5"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

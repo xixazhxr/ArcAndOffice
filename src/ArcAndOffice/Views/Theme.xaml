@@ -26,6 +26,32 @@
     <SolidColorBrush x:Key="TotalTextBrush" Color="#FFFDF9" />
     <SolidColorBrush x:Key="NegativeTextBrush" Color="#B3261E" />
 
+    <!-- Corners: a little rounder than WPF-UI's defaults, to match the logo tile -->
+    <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+
+    <!-- Sidebar: ink with cream text; orange only marks the active page -->
+    <LinearGradientBrush x:Key="SidebarBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#211E1B" Offset="0" />
+        <GradientStop Color="#141211" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#E7E0D2" />
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#A39B8B" />
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="SidebarActiveBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="SidebarLineBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="SidebarAccentBrush" Color="#FF7A33" />
+
+    <!-- Page surface: a warm tint in the top-right corner fading into cream -->
+    <RadialGradientBrush x:Key="PageSurfaceBrush" Center="1,0" GradientOrigin="1,0" RadiusX="0.85" RadiusY="0.55">
+        <GradientStop Color="#FCE9DB" Offset="0" />
+        <GradientStop Color="#F8F1E6" Offset="0.55" />
+        <GradientStop Color="#F6F2EA" Offset="1" />
+    </RadialGradientBrush>
+    <SolidColorBrush x:Key="AccentTintBrush" Color="#FDECE3" />
+    <SolidColorBrush x:Key="SelectedRowBrush" Color="#FBEADF" />
+    <SolidColorBrush x:Key="HeroGlowBrush" Color="#33E35205" />
+
     <!-- Surfaces -->
     <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#F6F2EA" />
     <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#F6F2EA" />

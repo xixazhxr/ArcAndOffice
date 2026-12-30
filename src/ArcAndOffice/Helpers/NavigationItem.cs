@@ -7,16 +7,20 @@ namespace ArcAndOffice.Helpers;
 public sealed class NavigationItem
 {
     public NavigationItem(string title, SymbolRegular icon, Type viewModelType, Func<Task<bool>> navigate,
-        Permission? required = null)
+        Permission? required = null, string group = "")
     {
         Title = title;
         Icon = icon;
         ViewModelType = viewModelType;
         Navigate = navigate;
         Required = required;
+        Group = group;
     }
 
     public string Title { get; }
+
+    /// <summary>The heading this entry is listed under in the sidebar.</summary>
+    public string Group { get; }
     public SymbolRegular Icon { get; }
     public Type ViewModelType { get; }
 

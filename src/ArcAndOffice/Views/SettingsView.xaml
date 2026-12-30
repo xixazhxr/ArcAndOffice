@@ -178,7 +178,7 @@
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeader}" Text="Data &amp; Backups" />
                                 <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap"
-                                           Text="A backup is made automatically each day the app starts (the last 14 are kept). To restore, close the app and copy a backup over quotations.db in the data folder." />
+                                           Text="A backup is made automatically each day the app starts (the last 14 are kept). To go back to a backup, use Restore from backup. It checks the file first and keeps a copy of your current data." />
                                 <TextBox Text="{Binding BackupDirectory, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,10" />
                                 <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap"
                                            Text="The application log (start-up, backups and any unexpected error, one file a day, the last 14 kept) is here. Look through it before sending it to anyone: error messages can contain names and file paths." />

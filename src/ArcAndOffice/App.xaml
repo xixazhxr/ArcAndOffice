@@ -9,6 +9,7 @@
                 <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
                 <ResourceDictionary Source="Views/Theme.xaml" />
+                <ResourceDictionary Source="Views/Typography.xaml" />
                 <ResourceDictionary Source="Views/Brand.xaml" />
                 <ResourceDictionary Source="Views/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>

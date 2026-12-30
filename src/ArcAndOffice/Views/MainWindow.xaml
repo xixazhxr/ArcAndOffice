@@ -21,72 +21,136 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="244" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Ink sidebar. It runs up behind the title bar so the logo sits on it. Hidden on the lock screen. -->
+        <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Background="{StaticResource SidebarBackgroundBrush}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+        </Border>
 
         <!-- The TitleBar keeps dragging and the window buttons; the brand is drawn over its empty left side.
              The overlay ignores the mouse so the title bar underneath still receives drags and double-clicks. -->
-        <ui:TitleBar Grid.Row="0" />
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center"
+        <ui:TitleBar Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" />
+        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center"
                     IsHitTestVisible="False">
+            <!-- The logo brushes are dynamic resources, so on the ink sidebar the wordmark is cream. -->
+            <StackPanel.Resources>
+                <SolidColorBrush x:Key="BrandTextBrush" Color="#F6F2EA" />
+                <SolidColorBrush x:Key="BrandTileBrush" Color="#38332E" />
+            </StackPanel.Resources>
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
             <ContentControl Style="{StaticResource Brand.Mark}" VerticalAlignment="Center" />
             <ContentControl Margin="10,1,0,0" Style="{StaticResource Brand.Wordmark}" VerticalAlignment="Center"
                             AutomationProperties.Name="Arc &amp; Office" />
         </StackPanel>
 
         <!-- Disabled while locked, so the keyboard cannot reach anything behind the lock screen. -->
-        <Grid Grid.Row="1" IsEnabled="{Binding IsLocked, Converter={StaticResource InverseBooleanConverter}}">
+        <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+              IsEnabled="{Binding IsLocked, Converter={StaticResource InverseBooleanConverter}}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="224" />
+                <ColumnDefinition Width="244" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <!-- Sidebar -->
-            <DockPanel Grid.Column="0" Margin="12,4,8,12" LastChildFill="True">
+            <DockPanel Grid.Column="0" Margin="14,8,14,14" LastChildFill="True">
                 <ui:Button DockPanel.Dock="Top"
                            Content="New Quotation"
                            Icon="{ui:SymbolIcon Add24}"
                            Appearance="Primary"
                            HorizontalAlignment="Stretch"
-                           Height="40"
-                           Margin="0,0,0,16"
+                           Height="42"
+                           Margin="0,0,0,6"
+                           FontWeight="SemiBold"
                            Command="{Binding NewQuotationCommand}" />
 
-                <TextBlock DockPanel.Dock="Bottom" Margin="8,8,0,0" FontSize="11"
-                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                <TextBlock DockPanel.Dock="Bottom" Margin="4,10,0,0" FontSize="11"
+                           Foreground="{StaticResource SidebarMutedBrush}"
                            Text="{Binding VersionText}" />
 
                 <!-- Who is signed in -->
-                <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="12,10" CornerRadius="6" BorderThickness="1"
-                        Background="{DynamicResource CardBackground}"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="12,10,12,12" CornerRadius="10" BorderThickness="1"
+                        Background="#12FFFFFF"
+                        BorderBrush="{StaticResource SidebarLineBrush}">
                     <StackPanel>
-                        <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   Foreground="#FFFFFF" />
                         <TextBlock Text="{Binding UserRole}" FontSize="12"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                   Foreground="{StaticResource SidebarMutedBrush}" />
                         <Grid Margin="0,10,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="6" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <ui:Button Grid.Column="0" HorizontalAlignment="Stretch" Padding="6,5" FontSize="12"
-                                       Content="Password" Icon="{ui:SymbolIcon Key24}"
-                                       ToolTip="Change your password" Command="{Binding ChangePasswordCommand}" />
-                            <ui:Button Grid.Column="2" HorizontalAlignment="Stretch" Padding="6,5" FontSize="12"
-                                       Content="Sign out" Icon="{ui:SymbolIcon SignOut24}"
-                                       Command="{Binding SignOutCommand}" />
+                            <Button Grid.Column="0" Style="{StaticResource Sidebar.Button}"
+                                    ToolTip="Change your password" Command="{Binding ChangePasswordCommand}"
+                                    AutomationProperties.Name="Password">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Key24" FontSize="14" Margin="0,0,6,0" />
+                                    <TextBlock Text="Password" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource Sidebar.Button}"
+                                    Command="{Binding SignOutCommand}" AutomationProperties.Name="Sign out">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="SignOut24" FontSize="14" Margin="0,0,6,0" />
+                                    <TextBlock Text="Sign out" />
+                                </StackPanel>
+                            </Button>
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <ListBox ItemsSource="{Binding MenuItems}"
                          SelectedItem="{Binding SelectedMenuItem, Mode=TwoWay}"
+                         ItemContainerStyle="{StaticResource Nav.Item}"
                          Background="Transparent" BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource Nav.GroupHeader}" Text="{Binding Name}" />
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Margin="4,6">
-                                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="20" Margin="0,0,12,0" />
-                                <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="19" Margin="0,0,12,0">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource SidebarAccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                                <TextBlock Text="{Binding Title}" FontSize="13.5" VerticalAlignment="Center" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -95,17 +159,17 @@
 
             <!-- Page host -->
             <Border Grid.Column="1"
-                    Margin="0,0,12,12"
-                    CornerRadius="8"
-                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                    Margin="0,0,14,14"
+                    CornerRadius="14"
+                    Background="{StaticResource PageSurfaceBrush}"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1">
-                <ContentControl Content="{Binding Navigation.CurrentViewModel}" Margin="24,20,24,16" Focusable="False" />
+                <ContentControl Content="{Binding Navigation.CurrentViewModel}" Margin="28,22,28,18" Focusable="False" />
             </Border>
         </Grid>
 
         <!-- Lock screen: shown after a stretch with no keyboard or mouse use -->
-        <Grid Grid.Row="1" Background="{DynamicResource ApplicationBackgroundBrush}"
+        <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource ApplicationBackgroundBrush}"
               Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibilityConverter}}">
             <ui:Card Padding="32" Width="400" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>

@@ -17,7 +17,7 @@
                  Background="{DynamicResource ApplicationBackgroundBrush}"
                  WindowCornerPreference="Round"
                  FocusManager.FocusedElement="{Binding ElementName=UsernameBox}">
-    <Grid Background="{DynamicResource ApplicationBackgroundBrush}">
+    <Grid Background="{StaticResource PageSurfaceBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -26,13 +26,34 @@
         <ui:TitleBar Grid.Row="0" ShowMaximize="False" ShowMinimize="False" />
 
         <StackPanel Grid.Row="1" Margin="40,8,40,36">
-            <!-- Brand -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,28">
-                <ContentControl Style="{StaticResource Brand.Mark}" Width="44" Height="44" Padding="6.6"
-                                VerticalAlignment="Center" />
-                <ContentControl Style="{StaticResource Brand.Wordmark}" Height="30" Margin="14,2,0,0"
-                                VerticalAlignment="Center" AutomationProperties.Name="Arc &amp; Office" />
-            </StackPanel>
+            <!-- Brand panel: ink with a warm glow, the logo in cream -->
+            <Border CornerRadius="14" Padding="22,22,22,20" Margin="0,0,0,26" Background="#141312">
+                <Border.Resources>
+                    <SolidColorBrush x:Key="BrandTextBrush" Color="#F6F2EA" />
+                    <SolidColorBrush x:Key="BrandTileBrush" Color="#38332E" />
+                </Border.Resources>
+                <Grid>
+                    <Ellipse Width="260" Height="260" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-170,-120,0"
+                             IsHitTestVisible="False">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#55E35205" Offset="0" />
+                                <GradientStop Color="#00E35205" Offset="1" />
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <ContentControl Style="{StaticResource Brand.Mark}" Width="40" Height="40" Padding="6"
+                                            VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Brand.Wordmark}" Height="28" Margin="14,2,0,0"
+                                            VerticalAlignment="Center" AutomationProperties.Name="Arc &amp; Office" />
+                        </StackPanel>
+                        <TextBlock Margin="0,16,0,0" FontSize="13" Foreground="#C9C1B1" TextWrapping="Wrap"
+                                   Text="Quotations, invoices and accounts, kept in one place." />
+                    </StackPanel>
+                </Grid>
+            </Border>
 
             <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Heading}" />
             <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap" Margin="0,4,0,20"

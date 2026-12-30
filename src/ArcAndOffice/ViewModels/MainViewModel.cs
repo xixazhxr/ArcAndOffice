@@ -34,18 +34,18 @@ public partial class MainViewModel : ObservableObject
 
         _allItems = new List<NavigationItem>
         {
-            new("Dashboard", SymbolRegular.Home24, typeof(DashboardViewModel), () => Navigation.NavigateToAsync<DashboardViewModel>(), Permission.ViewQuotations),
-            new("Quotation Editor", SymbolRegular.DocumentEdit24, typeof(QuotationEditorViewModel), () => Navigation.NavigateToAsync<QuotationEditorViewModel>(), Permission.EditQuotations),
-            new("Invoices & Documents", SymbolRegular.ReceiptMoney24, typeof(DocumentsViewModel), () => Navigation.NavigateToAsync<DocumentsViewModel>(), Permission.ViewDocuments),
-            new("Company Documents", SymbolRegular.Folder24, typeof(CompanyDocumentsViewModel), () => Navigation.NavigateToAsync<CompanyDocumentsViewModel>(), Permission.ViewFiles),
-            new("Customers", SymbolRegular.People24, typeof(CustomerViewModel), () => Navigation.NavigateToAsync<CustomerViewModel>(), Permission.ViewCustomers),
-            new("Suppliers", SymbolRegular.Building24, typeof(SuppliersViewModel), () => Navigation.NavigateToAsync<SuppliersViewModel>(), Permission.ViewSuppliers),
-            new("Products & Services", SymbolRegular.BoxMultiple24, typeof(CatalogViewModel), () => Navigation.NavigateToAsync<CatalogViewModel>(), Permission.ViewCatalog),
-            new("Account Management", SymbolRegular.Wallet24, typeof(AccountManagementViewModel), () => Navigation.NavigateToAsync<AccountManagementViewModel>(), Permission.ViewAccounts),
-            new("Reports", SymbolRegular.DataBarVertical24, typeof(ReportsViewModel), () => Navigation.NavigateToAsync<ReportsViewModel>(), Permission.ViewAccounts),
-            new("Users", SymbolRegular.PeopleSettings24, typeof(UsersViewModel), () => Navigation.NavigateToAsync<UsersViewModel>(), Permission.ManageUsers),
-            new("Activity Log", SymbolRegular.History24, typeof(ActivityLogViewModel), () => Navigation.NavigateToAsync<ActivityLogViewModel>(), Permission.ViewAuditLog),
-            new("Company Settings", SymbolRegular.Settings24, typeof(SettingsViewModel), () => Navigation.NavigateToAsync<SettingsViewModel>(), Permission.ManageSettings),
+            new("Dashboard", SymbolRegular.Home24, typeof(DashboardViewModel), () => Navigation.NavigateToAsync<DashboardViewModel>(), Permission.ViewQuotations, "Sales"),
+            new("Quotation Editor", SymbolRegular.DocumentEdit24, typeof(QuotationEditorViewModel), () => Navigation.NavigateToAsync<QuotationEditorViewModel>(), Permission.EditQuotations, "Sales"),
+            new("Invoices & Documents", SymbolRegular.ReceiptMoney24, typeof(DocumentsViewModel), () => Navigation.NavigateToAsync<DocumentsViewModel>(), Permission.ViewDocuments, "Sales"),
+            new("Customers", SymbolRegular.People24, typeof(CustomerViewModel), () => Navigation.NavigateToAsync<CustomerViewModel>(), Permission.ViewCustomers, "Directory"),
+            new("Suppliers", SymbolRegular.Building24, typeof(SuppliersViewModel), () => Navigation.NavigateToAsync<SuppliersViewModel>(), Permission.ViewSuppliers, "Directory"),
+            new("Products & Services", SymbolRegular.BoxMultiple24, typeof(CatalogViewModel), () => Navigation.NavigateToAsync<CatalogViewModel>(), Permission.ViewCatalog, "Directory"),
+            new("Account Management", SymbolRegular.Wallet24, typeof(AccountManagementViewModel), () => Navigation.NavigateToAsync<AccountManagementViewModel>(), Permission.ViewAccounts, "Money"),
+            new("Reports", SymbolRegular.DataBarVertical24, typeof(ReportsViewModel), () => Navigation.NavigateToAsync<ReportsViewModel>(), Permission.ViewAccounts, "Money"),
+            new("Company Documents", SymbolRegular.Folder24, typeof(CompanyDocumentsViewModel), () => Navigation.NavigateToAsync<CompanyDocumentsViewModel>(), Permission.ViewFiles, "Records"),
+            new("Users", SymbolRegular.PeopleSettings24, typeof(UsersViewModel), () => Navigation.NavigateToAsync<UsersViewModel>(), Permission.ManageUsers, "Admin"),
+            new("Activity Log", SymbolRegular.History24, typeof(ActivityLogViewModel), () => Navigation.NavigateToAsync<ActivityLogViewModel>(), Permission.ViewAuditLog, "Admin"),
+            new("Company Settings", SymbolRegular.Settings24, typeof(SettingsViewModel), () => Navigation.NavigateToAsync<SettingsViewModel>(), Permission.ManageSettings, "Admin"),
         };
         MenuItems = new ObservableCollection<NavigationItem>();
     }

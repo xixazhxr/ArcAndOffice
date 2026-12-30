@@ -20,43 +20,56 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,20">
+        <Grid Grid.Row="0" Margin="0,0,0,22">
             <StackPanel>
+                <TextBlock Style="{StaticResource Overline}" Text="SALES" Margin="1,0,0,2" />
                 <TextBlock Style="{StaticResource PageTitle}" Text="Dashboard" />
-                <TextBlock Style="{StaticResource PageSubtitle}" Text="Overview of your quotations pipeline" />
+                <TextBlock Style="{StaticResource PageSubtitle}" Text="Where your quotations stand today" />
             </StackPanel>
-            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Orientation="Horizontal">
                 <ui:ProgressRing IsIndeterminate="True" Width="24" Height="24" Margin="0,0,12,0"
                                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,8,0"
                            Command="{Binding RefreshCommand}" />
-                <ui:Button Content="Export List" Icon="{ui:SymbolIcon ArrowExportLtr24}" Margin="0,0,8,0"
+                <ui:Button Content="Export List" Icon="{ui:SymbolIcon ArrowExportLtr24}"
                            ToolTip="Export the quotations shown below (current search and filter) to Excel or CSV"
                            Command="{Binding ExportListCommand}" />
-                <ui:Button Content="New Quotation" Icon="{ui:SymbolIcon Add24}" Appearance="Primary"
-                           Command="{Binding NewQuotationCommand}" />
             </StackPanel>
         </Grid>
 
-        <!-- Summary cards -->
-        <UniformGrid Grid.Row="1" Columns="4" Margin="-6,0,-6,20">
-            <ui:Card Margin="6" Padding="18">
+        <!-- Summary cards. The approved value is the headline figure, so it gets the ink card. -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="-7,0,-7,18">
+            <Border Margin="7" Padding="20,18" CornerRadius="12" BorderThickness="1"
+                    Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="#5A3A1A" />
+                </Border.Effect>
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="DocumentMultiple24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
-                        <TextBlock Style="{StaticResource CardCaption}" Text="Total Quotations" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <Grid>
+                        <TextBlock Style="{StaticResource Overline}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="TOTAL QUOTATIONS" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right">
+                            <ui:SymbolIcon Symbol="DocumentMultiple24" Foreground="{StaticResource AccentIconBrush}" FontSize="19" />
+                        </Border>
+                    </Grid>
                     <TextBlock Style="{StaticResource CardValue}" Text="{Binding TotalQuotations}" />
-                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="All statuses" />
+                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="Across all statuses" />
                 </StackPanel>
-            </ui:Card>
+            </Border>
 
-            <ui:Card Margin="6" Padding="18">
+            <Border Margin="7" Padding="20,18" CornerRadius="12" BorderThickness="1"
+                    Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="#5A3A1A" />
+                </Border.Effect>
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Send24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
-                        <TextBlock Style="{StaticResource CardCaption}" Text="Pending / Sent Value" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <Grid>
+                        <TextBlock Style="{StaticResource Overline}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="PENDING / SENT" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right">
+                            <ui:SymbolIcon Symbol="Send24" Foreground="{StaticResource AccentIconBrush}" FontSize="19" />
+                        </Border>
+                    </Grid>
                     <TextBlock Style="{StaticResource CardValue}">
                         <TextBlock.Text>
                             <MultiBinding StringFormat="{}{0}{1:N2}">
@@ -68,15 +81,22 @@
                     <TextBlock Style="{StaticResource CardCaption}" FontSize="12"
                                Text="{Binding PendingCount, StringFormat={}{0} awaiting client response}" />
                 </StackPanel>
-            </ui:Card>
+            </Border>
 
-            <ui:Card Margin="6" Padding="18">
+            <!-- Headline card -->
+            <Border Margin="7" Padding="20,18" CornerRadius="12" Background="{StaticResource TotalBackgroundBrush}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.22" Color="#3A1F0A" />
+                </Border.Effect>
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
-                        <TextBlock Style="{StaticResource CardCaption}" Text="Approved Value" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource CardValue}">
+                    <Grid>
+                        <TextBlock Style="{StaticResource Overline}" Foreground="#FF9A5C"
+                                   Text="APPROVED VALUE" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right" Background="#2EFFFFFF">
+                            <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="#FF9A5C" FontSize="19" />
+                        </Border>
+                    </Grid>
+                    <TextBlock Style="{StaticResource CardValue}" Foreground="{StaticResource TotalTextBrush}">
                         <TextBlock.Text>
                             <MultiBinding StringFormat="{}{0}{1:N2}">
                                 <Binding Path="CurrencySymbol" />
@@ -84,50 +104,106 @@
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
-                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12"
+                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Foreground="#C9C1B1"
                                Text="{Binding ApprovedCount, StringFormat={}{0} approved quotation(s)}" />
                 </StackPanel>
-            </ui:Card>
+            </Border>
 
-            <ui:Card Margin="6" Padding="18">
+            <Border Margin="7" Padding="20,18" CornerRadius="12" BorderThickness="1"
+                    Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="#5A3A1A" />
+                </Border.Effect>
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="ArrowTrendingLines24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
-                        <TextBlock Style="{StaticResource CardCaption}" Text="Conversion Rate" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <Grid>
+                        <TextBlock Style="{StaticResource Overline}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="CONVERSION RATE" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right">
+                            <ui:SymbolIcon Symbol="ArrowTrendingLines24" Foreground="{StaticResource AccentIconBrush}" FontSize="19" />
+                        </Border>
+                    </Grid>
                     <TextBlock Style="{StaticResource CardValue}" Text="{Binding ConversionRate, StringFormat=P1}" />
+                    <ProgressBar Style="{StaticResource ThinProgress}" Value="{Binding ConversionRate, Mode=OneWay}" Margin="0,2,0,8" />
                     <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="{Binding ConversionDetail}" />
                 </StackPanel>
-            </ui:Card>
+            </Border>
         </UniformGrid>
 
-        <!-- Counts by status. Click one to filter the list below. -->
-        <UniformGrid Grid.Row="2" Columns="6" Margin="-4,-8,-4,16">
-            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
-                       Command="{Binding FilterByStatusCommand}" CommandParameter="Draft">
-                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding DraftCount}" /><TextBlock FontSize="12" Text="Draft" /></StackPanel>
-            </ui:Button>
-            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
-                       Command="{Binding FilterByStatusCommand}" CommandParameter="Sent">
-                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding PendingCount}" /><TextBlock FontSize="12" Text="Sent" /></StackPanel>
-            </ui:Button>
-            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
-                       Command="{Binding FilterByStatusCommand}" CommandParameter="Approved">
-                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding ApprovedCount}" /><TextBlock FontSize="12" Text="Approved" /></StackPanel>
-            </ui:Button>
-            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
-                       Command="{Binding FilterByStatusCommand}" CommandParameter="Rejected">
-                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding RejectedCount}" /><TextBlock FontSize="12" Text="Rejected" /></StackPanel>
-            </ui:Button>
-            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
-                       Command="{Binding FilterByStatusCommand}" CommandParameter="Expired">
-                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding ExpiredCount}" /><TextBlock FontSize="12" Text="Expired" /></StackPanel>
-            </ui:Button>
-            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
-                       Command="{Binding FilterByStatusCommand}" CommandParameter="Converted to invoice"
-                       ToolTip="Quotations that have an invoice made from them">
-                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding ConvertedCount}" /><TextBlock FontSize="12" Text="Converted to invoice" /></StackPanel>
-            </ui:Button>
+        <!-- Counts by status. Click one to filter the list below; click it again to clear. -->
+        <UniformGrid Grid.Row="2" Columns="6" Margin="-4,0,-4,18">
+            <Button Style="{StaticResource FilterChip}" Margin="4" HorizontalAlignment="Stretch"
+                    Tag="{Binding SelectedStatusFilter, Converter={StaticResource EqualsParameterConverter}, ConverterParameter=Draft}"
+                    Command="{Binding FilterByStatusCommand}" CommandParameter="Draft">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"
+                                 Fill="{Binding Source={x:Static models:QuotationStatus.Draft}, Converter={StaticResource StatusToBrushConverter}}" />
+                        <TextBlock FontSize="12" Text="Draft" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource ChipCount}" Text="{Binding DraftCount}" />
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource FilterChip}" Margin="4" HorizontalAlignment="Stretch"
+                    Tag="{Binding SelectedStatusFilter, Converter={StaticResource EqualsParameterConverter}, ConverterParameter=Sent}"
+                    Command="{Binding FilterByStatusCommand}" CommandParameter="Sent">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"
+                                 Fill="{Binding Source={x:Static models:QuotationStatus.Sent}, Converter={StaticResource StatusToBrushConverter}}" />
+                        <TextBlock FontSize="12" Text="Sent" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource ChipCount}" Text="{Binding PendingCount}" />
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource FilterChip}" Margin="4" HorizontalAlignment="Stretch"
+                    Tag="{Binding SelectedStatusFilter, Converter={StaticResource EqualsParameterConverter}, ConverterParameter=Approved}"
+                    Command="{Binding FilterByStatusCommand}" CommandParameter="Approved">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"
+                                 Fill="{Binding Source={x:Static models:QuotationStatus.Approved}, Converter={StaticResource StatusToBrushConverter}}" />
+                        <TextBlock FontSize="12" Text="Approved" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource ChipCount}" Text="{Binding ApprovedCount}" />
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource FilterChip}" Margin="4" HorizontalAlignment="Stretch"
+                    Tag="{Binding SelectedStatusFilter, Converter={StaticResource EqualsParameterConverter}, ConverterParameter=Rejected}"
+                    Command="{Binding FilterByStatusCommand}" CommandParameter="Rejected">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"
+                                 Fill="{Binding Source={x:Static models:QuotationStatus.Rejected}, Converter={StaticResource StatusToBrushConverter}}" />
+                        <TextBlock FontSize="12" Text="Rejected" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource ChipCount}" Text="{Binding RejectedCount}" />
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource FilterChip}" Margin="4" HorizontalAlignment="Stretch"
+                    Tag="{Binding SelectedStatusFilter, Converter={StaticResource EqualsParameterConverter}, ConverterParameter=Expired}"
+                    Command="{Binding FilterByStatusCommand}" CommandParameter="Expired">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"
+                                 Fill="{Binding Source={x:Static models:QuotationStatus.Expired}, Converter={StaticResource StatusToBrushConverter}}" />
+                        <TextBlock FontSize="12" Text="Expired" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource ChipCount}" Text="{Binding ExpiredCount}" />
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource FilterChip}" Margin="4" HorizontalAlignment="Stretch"
+                    Tag="{Binding SelectedStatusFilter, Converter={StaticResource EqualsParameterConverter}, ConverterParameter='Converted to invoice'}"
+                    Command="{Binding FilterByStatusCommand}" CommandParameter="Converted to invoice"
+                    ToolTip="Quotations that have an invoice made from them">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{StaticResource TotalBackgroundBrush}" />
+                        <TextBlock FontSize="12" Text="Converted to invoice" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource ChipCount}" Text="{Binding ConvertedCount}" />
+                </StackPanel>
+            </Button>
         </UniformGrid>
 
         <!-- Filters -->

@@ -34,6 +34,8 @@
   <ItemGroup>
     <!-- Window icon. The title bar draws the logo as vectors from Views\Brand.xaml. -->
     <Resource Include="Assets\AppIcon.ico" />
+    <!-- Fraunces Display: the logo typeface (SIL OFL), a static instance used for page titles and headline figures. -->
+    <Resource Include="Assets\Fonts\FrauncesDisplay.ttf" />
   </ItemGroup>
 
   <ItemGroup>

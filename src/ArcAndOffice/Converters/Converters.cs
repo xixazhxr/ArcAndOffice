@@ -90,6 +90,16 @@ public class ZeroToVisibilityConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
+/// <summary>True when the bound text equals the converter parameter (used to mark the active filter chip).</summary>
+public class EqualsParameterConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => string.Equals(value as string, parameter as string, StringComparison.Ordinal);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
 public class InverseBooleanConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;
