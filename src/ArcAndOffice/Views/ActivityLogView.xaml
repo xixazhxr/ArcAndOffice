@@ -1,0 +1,55 @@
+<UserControl x:Class="ArcAndOffice.Views.ActivityLogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ActivityLogViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="760">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Activity Log" />
+                <TextBlock Style="{StaticResource PageSubtitle}" Text="Sign-ins and account changes. Entries can't be edited or removed here." />
+            </StackPanel>
+            <ui:Button HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}"
+                       Command="{Binding LoadCommand}" />
+        </Grid>
+
+        <ui:Card Grid.Row="1" Padding="16" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <ui:TextBox MaxWidth="420" HorizontalAlignment="Left"
+                                PlaceholderText="Search user, action or details..."
+                                Icon="{ui:SymbolIcon Search24}"
+                                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
+                    <TextBlock Style="{StaticResource CardCaption}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               Text="{Binding Summary}" />
+                </Grid>
+                <DataGrid ItemsSource="{Binding Entries}"
+                          AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" SelectionMode="Single"
+                          HeadersVisibility="Column" RowHeight="36">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="When" Binding="{Binding When}" Width="1.1*" MinWidth="150"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="User" Binding="{Binding Username}" Width="*" MinWidth="100"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="1.3*" MinWidth="130"
+                                            ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="3*" MinWidth="160"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </ui:Card>
+    </Grid>
+</UserControl>

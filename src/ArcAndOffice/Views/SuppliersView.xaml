@@ -1,0 +1,106 @@
+<UserControl x:Class="ArcAndOffice.Views.SuppliersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SuppliersViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="760">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Suppliers" />
+                <TextBlock Style="{StaticResource PageSubtitle}" Text="The companies you buy from" />
+            </StackPanel>
+            <ui:Button HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Content="New Supplier" Icon="{ui:SymbolIcon PersonAdd24}" Appearance="Primary"
+                       Command="{Binding NewCommand}" />
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="400" />
+            </Grid.ColumnDefinitions>
+
+            <!-- List -->
+            <ui:Card Grid.Column="0" Padding="16" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <DockPanel>
+                    <ui:TextBox DockPanel.Dock="Top" Margin="0,0,0,12"
+                                PlaceholderText="Search company, contact or email..."
+                                Icon="{ui:SymbolIcon Search24}"
+                                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
+                    <DataGrid ItemsSource="{Binding Suppliers}"
+                              SelectedItem="{Binding SelectedSupplier}"
+                              AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserAddRows="False" SelectionMode="Single"
+                              HeadersVisibility="Column" RowHeight="40">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="2*"
+                                                ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Contact" Binding="{Binding ContactPerson}" Width="1.4*"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="1.8*"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                            <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="*"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                            <DataGridTextColumn Header="Reg. no." Binding="{Binding RegistrationNumber}" Width="*"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </ui:Card>
+
+            <!-- Detail form -->
+            <ui:Card Grid.Column="2" Padding="20" VerticalAlignment="Top">
+                <Grid>
+                    <TextBlock Style="{StaticResource CardCaption}" TextWrapping="Wrap" Margin="0,8"
+                               Text="Select a supplier to edit, or click 'New Supplier'."
+                               Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" />
+
+                    <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding EditorTitle}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Company name *" />
+                        <TextBox Text="{Binding EditingSupplier.CompanyName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Contact person" />
+                        <TextBox Text="{Binding EditingSupplier.ContactPerson, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Email" />
+                        <TextBox Text="{Binding EditingSupplier.Email, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Phone" />
+                        <TextBox Text="{Binding EditingSupplier.Phone, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Registration number" />
+                        <TextBox Text="{Binding EditingSupplier.RegistrationNumber, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Tax ID" />
+                        <TextBox Text="{Binding EditingSupplier.TaxId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Address" />
+                        <TextBox Style="{StaticResource MultilineTextBox}" Height="90"
+                                 Text="{Binding EditingSupplier.Address, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,16" />
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <ui:Button Content="Delete" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,8,0"
+                                       Command="{Binding DeleteCommand}" />
+                            <ui:Button Content="Cancel" Margin="0,0,8,0" Command="{Binding CancelCommand}" />
+                            <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Appearance="Primary"
+                                       Command="{Binding SaveCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,100 @@
+<UserControl x:Class="ArcAndOffice.Views.AccountOverviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:AccountOverviewViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="700">
+    <DockPanel Margin="0,12,0,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center" Text="Financial overview for" />
+                <ComboBox DockPanel.Dock="Left" Width="100" Margin="12,0,0,0" ItemsSource="{Binding Years}" SelectedItem="{Binding Year}" />
+                <TextBlock />
+            </DockPanel>
+
+            <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="-6,0,-6,8">
+                <ui:Card Margin="6" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardCaption}" Text="{Binding CurrencySymbol, StringFormat=Invoiced ({0})}" />
+                        <TextBlock Style="{StaticResource CardValue}" Text="{Binding Overview.Invoiced, StringFormat=N2}" />
+                        <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="Billed to customers, after credit notes" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="6" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardCaption}" Text="{Binding CurrencySymbol, StringFormat=Received ({0})}" />
+                        <TextBlock Style="{StaticResource CardValue}" Text="{Binding Overview.Received, StringFormat=N2}" />
+                        <TextBlock Style="{StaticResource CardCaption}" FontSize="12">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="{}{0:N2} from customers + {1:N2} other">
+                                    <Binding Path="Overview.CustomerPayments" />
+                                    <Binding Path="Overview.OtherIncome" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="6" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardCaption}" Text="{Binding CurrencySymbol, StringFormat=Spent ({0})}" />
+                        <TextBlock Style="{StaticResource CardValue}" Text="{Binding Overview.Spent, StringFormat=N2}" />
+                        <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="Expenses and bill payments" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="6" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardCaption}" Text="{Binding CurrencySymbol, StringFormat=Net result ({0})}" />
+                        <TextBlock Style="{StaticResource CardValue}" Text="{Binding Overview.Net, StringFormat=N2}" />
+                        <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="Received minus spent (cash basis)" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="6" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardCaption}" Text="{Binding CurrencySymbol, StringFormat=Receivable now ({0})}" />
+                        <TextBlock Style="{StaticResource CardValue}" Text="{Binding Overview.Receivable, StringFormat=N2}" />
+                        <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="Customers still owe you" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="6" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardCaption}" Text="{Binding CurrencySymbol, StringFormat=Payable now ({0})}" />
+                        <TextBlock Style="{StaticResource CardValue}" Text="{Binding Overview.Payable, StringFormat=N2}" />
+                        <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="You owe suppliers" />
+                    </StackPanel>
+                </ui:Card>
+            </UniformGrid>
+
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,0,0,12" Text="{Binding Definitions}" />
+
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" Text="Month by month" />
+            <ui:Card Padding="0">
+                <DataGrid ItemsSource="{Binding Months}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          HeadersVisibility="Column" RowHeight="34" SelectionMode="Single"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Month" Binding="{Binding Label}" Width="1.4*" MinWidth="90" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Invoiced" Binding="{Binding Invoiced, StringFormat=N2}" Width="*" MinWidth="80"
+                                            ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
+                        <DataGridTextColumn Header="Received" Binding="{Binding Received, StringFormat=N2}" Width="*" MinWidth="80"
+                                            ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
+                        <DataGridTextColumn Header="Spent" Binding="{Binding Spent, StringFormat=N2}" Width="*" MinWidth="80"
+                                            ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
+                        <DataGridTextColumn Header="Net" Binding="{Binding Net, StringFormat=N2}" Width="*" MinWidth="80"
+                                            ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </ui:Card>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,101 @@
+<UserControl x:Class="ArcAndOffice.Views.UsersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:UsersViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="760">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Users" />
+                <TextBlock Style="{StaticResource PageSubtitle}" Text="Who can sign in, and what each role may do" />
+            </StackPanel>
+            <ui:Button HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Content="New User" Icon="{ui:SymbolIcon PersonAdd24}" Appearance="Primary"
+                       Command="{Binding NewCommand}" />
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="400" />
+            </Grid.ColumnDefinitions>
+
+            <!-- List -->
+            <ui:Card Grid.Column="0" Padding="16" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <DataGrid ItemsSource="{Binding Users}"
+                          SelectedItem="{Binding SelectedUser}"
+                          AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" SelectionMode="Single"
+                          HeadersVisibility="Column" RowHeight="40">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="1.6*" MinWidth="120"
+                                            ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="1.2*" MinWidth="100"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Role" Binding="{Binding RoleLabel}" Width="*" MinWidth="90"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding StatusLabel}" Width="*" MinWidth="90"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Last sign-in" Binding="{Binding LastLoginLabel}" Width="1.3*" MinWidth="120"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </ui:Card>
+
+            <!-- Detail form -->
+            <ui:Card Grid.Column="2" Padding="20" VerticalAlignment="Top">
+                <Grid>
+                    <TextBlock Style="{StaticResource CardCaption}" TextWrapping="Wrap" Margin="0,8"
+                               Text="Select a user to edit, or click 'New User'."
+                               Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" />
+
+                    <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding EditorTitle}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Username *" />
+                        <TextBox Margin="0,0,0,10" Text="{Binding EditingUsername, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding IsExisting, Converter={StaticResource InverseBooleanConverter}}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Name *" />
+                        <TextBox Margin="0,0,0,10" Text="{Binding EditingDisplayName, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Email" />
+                        <TextBox Margin="0,0,0,10" Text="{Binding EditingEmail, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Role" />
+                        <ComboBox Margin="0,0,0,6" ItemsSource="{Binding Roles}" SelectedItem="{Binding EditingRole}" />
+                        <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,0,0,12"
+                                   Text="{Binding RoleSummary}" />
+
+                        <CheckBox Margin="0,0,0,16" Content="Can sign in (untick to deactivate)"
+                                  IsChecked="{Binding EditingIsActive}"
+                                  Visibility="{Binding IsExisting, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,0,0,16"
+                                   Text="A one-time password is made when you save, and shown once. The person chooses their own at first sign-in."
+                                   Visibility="{Binding IsExisting, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" />
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <ui:Button Content="Reset password" Icon="{ui:SymbolIcon Key24}" Margin="0,0,8,0"
+                                       Command="{Binding ResetPasswordCommand}" />
+                            <ui:Button Content="Cancel" Margin="0,0,8,0" Command="{Binding CancelCommand}" />
+                            <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Appearance="Primary"
+                                       Command="{Binding SaveCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+        </Grid>
+    </Grid>
+</UserControl>

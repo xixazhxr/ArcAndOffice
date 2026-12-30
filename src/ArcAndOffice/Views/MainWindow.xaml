@@ -1,0 +1,143 @@
+<ui:FluentWindow x:Class="ArcAndOffice.Views.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+                 xmlns:helpers="clr-namespace:ArcAndOffice.Helpers"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
+                 Title="{Binding AppTitle}"
+                 Icon="pack://application:,,,/Assets/AppIcon.ico"
+                 Width="1440" Height="900" MinWidth="1100" MinHeight="680"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="None"
+                 Background="{DynamicResource ApplicationBackgroundBrush}"
+                 WindowCornerPreference="Round">
+    <Grid Background="{DynamicResource ApplicationBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- The TitleBar keeps dragging and the window buttons; the brand is drawn over its empty left side.
+             The overlay ignores the mouse so the title bar underneath still receives drags and double-clicks. -->
+        <ui:TitleBar Grid.Row="0" />
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center"
+                    IsHitTestVisible="False">
+            <ContentControl Style="{StaticResource Brand.Mark}" VerticalAlignment="Center" />
+            <ContentControl Margin="10,1,0,0" Style="{StaticResource Brand.Wordmark}" VerticalAlignment="Center"
+                            AutomationProperties.Name="Arc &amp; Office" />
+        </StackPanel>
+
+        <!-- Disabled while locked, so the keyboard cannot reach anything behind the lock screen. -->
+        <Grid Grid.Row="1" IsEnabled="{Binding IsLocked, Converter={StaticResource InverseBooleanConverter}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="224" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sidebar -->
+            <DockPanel Grid.Column="0" Margin="12,4,8,12" LastChildFill="True">
+                <ui:Button DockPanel.Dock="Top"
+                           Content="New Quotation"
+                           Icon="{ui:SymbolIcon Add24}"
+                           Appearance="Primary"
+                           HorizontalAlignment="Stretch"
+                           Height="40"
+                           Margin="0,0,0,16"
+                           Command="{Binding NewQuotationCommand}" />
+
+                <TextBlock DockPanel.Dock="Bottom" Margin="8,8,0,0" FontSize="11"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                           Text="Local SQLite database · QuestPDF" />
+
+                <!-- Who is signed in -->
+                <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="12,10" CornerRadius="6" BorderThickness="1"
+                        Background="{DynamicResource CardBackground}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding UserRole}" FontSize="12"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ui:Button Grid.Column="0" HorizontalAlignment="Stretch" Padding="6,5" FontSize="12"
+                                       Content="Password" Icon="{ui:SymbolIcon Key24}"
+                                       ToolTip="Change your password" Command="{Binding ChangePasswordCommand}" />
+                            <ui:Button Grid.Column="2" HorizontalAlignment="Stretch" Padding="6,5" FontSize="12"
+                                       Content="Sign out" Icon="{ui:SymbolIcon SignOut24}"
+                                       Command="{Binding SignOutCommand}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <ListBox ItemsSource="{Binding MenuItems}"
+                         SelectedItem="{Binding SelectedMenuItem, Mode=TwoWay}"
+                         Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="4,6">
+                                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="20" Margin="0,0,12,0" />
+                                <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- Page host -->
+            <Border Grid.Column="1"
+                    Margin="0,0,12,12"
+                    CornerRadius="8"
+                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <ContentControl Content="{Binding Navigation.CurrentViewModel}" Margin="24,20,24,16" Focusable="False" />
+            </Border>
+        </Grid>
+
+        <!-- Lock screen: shown after a stretch with no keyboard or mouse use -->
+        <Grid Grid.Row="1" Background="{DynamicResource ApplicationBackgroundBrush}"
+              Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibilityConverter}}">
+            <ui:Card Padding="32" Width="400" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <ui:SymbolIcon Symbol="LockClosed24" FontSize="32" HorizontalAlignment="Left" Margin="0,0,0,12"
+                                   Foreground="{StaticResource AccentIconBrush}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Session locked" />
+                    <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap" Margin="0,4,0,20"><Run Text="Signed in as " /><Run Text="{Binding UserName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=". Enter your password to carry on where you left off." /></TextBlock>
+
+                    <Border Margin="0,0,0,12" Padding="12,10" CornerRadius="6"
+                            Background="{StaticResource AttentionBackgroundBrush}"
+                            Visibility="{Binding UnlockError, Converter={StaticResource NullToVisibilityConverter}}"
+                            AutomationProperties.LiveSetting="Assertive">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ErrorCircle24" FontSize="18" Margin="0,1,10,0"
+                                           VerticalAlignment="Top" Foreground="{StaticResource AttentionTextBrush}" />
+                            <TextBlock Text="{Binding UnlockError}" TextWrapping="Wrap"
+                                       Foreground="{StaticResource AttentionTextBrush}" />
+                        </DockPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Password" />
+                    <PasswordBox x:Name="UnlockBox" Margin="0,0,0,16"
+                                 helpers:PasswordBoxBinding.BoundPassword="{Binding UnlockPassword, Mode=TwoWay}" />
+
+                    <ui:Button HorizontalAlignment="Stretch" Height="40" Content="Unlock" Appearance="Primary"
+                               IsDefault="True" Command="{Binding UnlockCommand}" />
+                    <ui:Button HorizontalAlignment="Stretch" Margin="0,8,0,0" Content="Sign out instead"
+                               Command="{Binding SignOutCommand}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,10,0,0"
+                               Text="Signing out here discards any changes you had not saved." />
+                </StackPanel>
+            </ui:Card>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

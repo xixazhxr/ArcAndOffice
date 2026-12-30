@@ -1,0 +1,236 @@
+<UserControl x:Class="ArcAndOffice.Views.DocumentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DocumentsViewModel}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Invoices &amp; Documents" />
+                <TextBlock Style="{StaticResource PageSubtitle}" Text="To make an invoice, open an approved quotation and choose Create Invoice" />
+            </StackPanel>
+            <ui:Button HorizontalAlignment="Right" VerticalAlignment="Center" Content="Refresh"
+                       Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" />
+        </Grid>
+
+        <StackPanel Grid.Row="1">
+        <UniformGrid Columns="5" Margin="-6,0,-6,0">
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="Invoices issued" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20" Text="{Binding Summary.Invoices}" />
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="Paid" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20" Text="{Binding Summary.Paid}" />
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="Unpaid, not yet due" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20" Text="{Binding Summary.Unpaid}" />
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="Overdue" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20" Text="{Binding Summary.Overdue}" />
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="Total invoiced" ToolTip="Issued invoices, before credit notes" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                <Binding Path="Summary.TotalInvoiced" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+            </ui:Card>
+        </UniformGrid>
+        <UniformGrid Columns="6" Margin="-6,0,-6,16">
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="Total owed to you" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                <Binding Path="Aging.Total" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="Not yet due" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                <Binding Path="Aging.Current" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="1-30 days late" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                <Binding Path="Aging.Days1To30" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="31-60 days late" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                <Binding Path="Aging.Days31To60" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="61-90 days late" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                <Binding Path="Aging.Days61To90" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardCaption}" Text="Over 90 days late" />
+                    <TextBlock Style="{StaticResource CardValue}" FontSize="20">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                <Binding Path="Aging.Over90" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+            </ui:Card>
+        </UniformGrid>
+        </StackPanel>
+
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="180" />
+                <ColumnDefinition Width="160" />
+            </Grid.ColumnDefinitions>
+            <ui:TextBox Width="420" HorizontalAlignment="Left" Margin="0,0,8,0" PlaceholderText="Search number, client or reference..."
+                        Icon="{ui:SymbolIcon Search24}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
+            <ComboBox Grid.Column="1" Margin="0,0,8,0" ToolTip="Document type" ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding SelectedType}" />
+            <ComboBox Grid.Column="2" ToolTip="Status" ItemsSource="{Binding StateFilters}" SelectedItem="{Binding SelectedState}" />
+        </Grid>
+
+        <ui:Card Grid.Row="3" Padding="0" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <Grid>
+                <DataGrid x:Name="DocumentsGrid" ItemsSource="{Binding Documents}" SelectedItem="{Binding SelectedDocument}"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                          SelectionMode="Single" HeadersVisibility="Column" RowHeight="40" BorderThickness="0">
+                    <DataGrid.InputBindings>
+                        <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenCommand}" />
+                        <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+                    </DataGrid.InputBindings>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Number" Binding="{Binding NumberText}" Width="1.3*" MinWidth="104" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Type" Binding="{Binding TypeLabel}" Width="1.2*" MinWidth="92" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Date" Binding="{Binding Document.IssueDate, StringFormat=d}" Width="*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Client" Binding="{Binding Document.ClientCompanyName}" Width="2*" MinWidth="110" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="From" Binding="{Binding SourceNumber}" Width="1.3*" MinWidth="100" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTemplateColumn Header="Status" Width="110" SortMemberPath="StateLabel">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DocumentStateBadge}" VerticalAlignment="Center" Focusable="False" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Due" Binding="{Binding Document.DueDate, StringFormat=d}" Width="*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTemplateColumn Header="Amount" Width="1.2*" MinWidth="96" SortMemberPath="Document.GrandTotal" HeaderStyle="{StaticResource RightHeader}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource RightAlignedCell}" Visibility="{Binding DisplayAmount, Converter={StaticResource NullToVisibilityConverter}}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="DisplayAmount" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Balance" Width="1.2*" MinWidth="96" SortMemberPath="Balance" HeaderStyle="{StaticResource RightHeader}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource RightAlignedCell}" Visibility="{Binding DisplayBalance, Converter={StaticResource NullToVisibilityConverter}}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="DisplayBalance" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Actions" Width="132">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Icon="{ui:SymbolIcon Open20}" ToolTip="Open (to edit a draft, record a payment or see related documents)" Padding="6" Margin="0,0,4,0"
+                                                   Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon ArrowDownload20}" ToolTip="Download PDF" Padding="6" Margin="0,0,4,0"
+                                                   Command="{Binding DataContext.DownloadPdfCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Print20}" ToolTip="Print" Padding="6"
+                                                   Command="{Binding DataContext.PrintCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource CardCaption}"
+                           Text="No documents to show." Visibility="{Binding Documents.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
+            </Grid>
+        </ui:Card>
+    </Grid>
+</UserControl>

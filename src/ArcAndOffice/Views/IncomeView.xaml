@@ -1,0 +1,92 @@
+<UserControl x:Class="ArcAndOffice.Views.IncomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:IncomeViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="700">
+    <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="330" />
+        </Grid.ColumnDefinitions>
+
+        <ui:Card Grid.Column="0" Padding="16" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <ComboBox DockPanel.Dock="Left" Width="150" ItemsSource="{Binding Months}" DisplayMemberPath="Name"
+                                  SelectedValue="{Binding Month}" SelectedValuePath="Number" ToolTip="Month" />
+                        <ComboBox DockPanel.Dock="Left" Width="90" Margin="8,0,0,0" ItemsSource="{Binding Years}" SelectedItem="{Binding Year}" ToolTip="Year" />
+                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="{}Total {0}{1:N2}">
+                                    <Binding Path="CurrencySymbol" />
+                                    <Binding Path="Total" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                        <TextBlock />
+                    </DockPanel>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,0,0,10"
+                           Text="Customer payments appear here by themselves, from the receipts made with Record payment on an invoice. Enter other income on the right." />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                    <ui:Button Content="Reverse entry…" Icon="{ui:SymbolIcon ArrowUndo24}" Margin="0,0,8,0" Command="{Binding ReverseCommand}"
+                               ToolTip="Cancel the selected entry with an opposite one. The original is kept."
+                               Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <ui:Button Content="Open attachment" Icon="{ui:SymbolIcon Open24}" Margin="0,0,12,0" Command="{Binding OpenAttachmentCommand}" />
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource CardCaption}" Text="{Binding Summary}" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" SelectionMode="Single" HeadersVisibility="Column" RowHeight="38"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="*" MinWidth="76" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="1.3*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Ref." Binding="{Binding Reference}" Width="*" MinWidth="64" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Customer" Binding="{Binding Party}" Width="1.4*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Details" Binding="{Binding Description}" Width="1.6*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="*" MinWidth="80"
+                                            ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
+                        <DataGridTextColumn Header="Note" Binding="{Binding Status}" Width="1.1*" MinWidth="70" ElementStyle="{StaticResource CenteredCell}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </ui:Card>
+
+        <ui:Card Grid.Column="2" Padding="20" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SectionHeader}" Text="Record other income" />
+                <TextBlock Style="{StaticResource CardCaption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="You can view income but not record it."
+                           Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" />
+                <StackPanel Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Date" />
+                    <DatePicker Margin="0,0,0,10" SelectedDate="{Binding Date}" SelectedDateFormat="Short" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Category" />
+                    <ComboBox Margin="0,0,0,10" ItemsSource="{Binding Categories}" DisplayMemberPath="Name" SelectedItem="{Binding Category}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CurrencySymbol, StringFormat=Amount ({0})}" />
+                    <TextBox Margin="0,0,0,10" HorizontalContentAlignment="Right" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description" />
+                    <TextBox Style="{StaticResource MultilineTextBox}" Height="64" Margin="0,0,0,10" MaxLength="1000"
+                             Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Customer (optional)" />
+                    <ComboBox Margin="0,0,0,10" ItemsSource="{Binding CustomerChoices}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedCustomer}" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Receipt or supporting document (optional)" />
+                        <DockPanel Margin="0,0,0,12" Visibility="{Binding CanAttach, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <ui:Button DockPanel.Dock="Right" Content="Remove" Margin="8,0,0,0" Command="{Binding RemoveAttachmentCommand}"
+                                       Visibility="{Binding HasAttachment, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <ui:Button DockPanel.Dock="Left" Content="Attach file…" Icon="{ui:SymbolIcon Attach24}" Margin="0,0,8,0" Command="{Binding AttachCommand}" />
+                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding AttachmentName}" ToolTip="{Binding AttachmentName}" />
+                        </DockPanel>
+                    <ui:Button HorizontalAlignment="Right" Content="Record income" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding AddCommand}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,12,0,0"
+                               Text="A recorded entry cannot be edited or deleted. If it is wrong, reverse it (with a reason) and enter it again." />
+                </StackPanel>
+            </StackPanel>
+        </ui:Card>
+    </Grid>
+</UserControl>

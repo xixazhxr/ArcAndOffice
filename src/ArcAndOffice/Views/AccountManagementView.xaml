@@ -1,0 +1,38 @@
+<UserControl x:Class="ArcAndOffice.Views.AccountManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             xmlns:views="clr-namespace:ArcAndOffice.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:AccountManagementViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="760">
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type vm:AccountOverviewViewModel}"><views:AccountOverviewView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:IncomeViewModel}"><views:IncomeView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ExpensesViewModel}"><views:ExpensesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PayablesViewModel}"><views:PayablesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ReceivablesViewModel}"><views:ReceivablesView /></DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Account Management" />
+            <TextBlock Style="{StaticResource PageSubtitle}" Text="Income, expenses, what customers owe you and what you owe suppliers" />
+        </StackPanel>
+
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
+            <TabItem Header="Overview"><ContentControl Content="{Binding Overview}" Focusable="False" /></TabItem>
+            <TabItem Header="Income"><ContentControl Content="{Binding Income}" Focusable="False" /></TabItem>
+            <TabItem Header="Expenses"><ContentControl Content="{Binding Expenses}" Focusable="False" /></TabItem>
+            <TabItem Header="Payables"><ContentControl Content="{Binding Payables}" Focusable="False" /></TabItem>
+            <TabItem Header="Receivables"><ContentControl Content="{Binding Receivables}" Focusable="False" /></TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

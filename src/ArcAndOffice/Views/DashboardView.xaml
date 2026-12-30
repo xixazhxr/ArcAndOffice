@@ -1,0 +1,237 @@
+<UserControl x:Class="ArcAndOffice.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             xmlns:helpers="clr-namespace:ArcAndOffice.Helpers"
+             xmlns:models="clr-namespace:ArcAndOffice.Models"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DashboardViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="800">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Dashboard" />
+                <TextBlock Style="{StaticResource PageSubtitle}" Text="Overview of your quotations pipeline" />
+            </StackPanel>
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                <ui:ProgressRing IsIndeterminate="True" Width="24" Height="24" Margin="0,0,12,0"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,8,0"
+                           Command="{Binding RefreshCommand}" />
+                <ui:Button Content="Export List" Icon="{ui:SymbolIcon ArrowExportLtr24}" Margin="0,0,8,0"
+                           ToolTip="Export the quotations shown below (current search and filter) to Excel or CSV"
+                           Command="{Binding ExportListCommand}" />
+                <ui:Button Content="New Quotation" Icon="{ui:SymbolIcon Add24}" Appearance="Primary"
+                           Command="{Binding NewQuotationCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Summary cards -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="-6,0,-6,20">
+            <ui:Card Margin="6" Padding="18">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="DocumentMultiple24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource CardCaption}" Text="Total Quotations" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource CardValue}" Text="{Binding TotalQuotations}" />
+                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="All statuses" />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card Margin="6" Padding="18">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Send24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource CardCaption}" Text="Pending / Sent Value" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource CardValue}">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="CurrencySymbol" />
+                                <Binding Path="PendingValue" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12"
+                               Text="{Binding PendingCount, StringFormat={}{0} awaiting client response}" />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card Margin="6" Padding="18">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource CardCaption}" Text="Approved Value" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource CardValue}">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                <Binding Path="CurrencySymbol" />
+                                <Binding Path="ApprovedValue" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12"
+                               Text="{Binding ApprovedCount, StringFormat={}{0} approved quotation(s)}" />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card Margin="6" Padding="18">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ArrowTrendingLines24" Foreground="{StaticResource AccentIconBrush}" FontSize="20" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource CardCaption}" Text="Conversion Rate" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource CardValue}" Text="{Binding ConversionRate, StringFormat=P1}" />
+                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="{Binding ConversionDetail}" />
+                </StackPanel>
+            </ui:Card>
+        </UniformGrid>
+
+        <!-- Counts by status. Click one to filter the list below. -->
+        <UniformGrid Grid.Row="2" Columns="6" Margin="-4,-8,-4,16">
+            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
+                       Command="{Binding FilterByStatusCommand}" CommandParameter="Draft">
+                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding DraftCount}" /><TextBlock FontSize="12" Text="Draft" /></StackPanel>
+            </ui:Button>
+            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
+                       Command="{Binding FilterByStatusCommand}" CommandParameter="Sent">
+                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding PendingCount}" /><TextBlock FontSize="12" Text="Sent" /></StackPanel>
+            </ui:Button>
+            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
+                       Command="{Binding FilterByStatusCommand}" CommandParameter="Approved">
+                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding ApprovedCount}" /><TextBlock FontSize="12" Text="Approved" /></StackPanel>
+            </ui:Button>
+            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
+                       Command="{Binding FilterByStatusCommand}" CommandParameter="Rejected">
+                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding RejectedCount}" /><TextBlock FontSize="12" Text="Rejected" /></StackPanel>
+            </ui:Button>
+            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
+                       Command="{Binding FilterByStatusCommand}" CommandParameter="Expired">
+                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding ExpiredCount}" /><TextBlock FontSize="12" Text="Expired" /></StackPanel>
+            </ui:Button>
+            <ui:Button Margin="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,8"
+                       Command="{Binding FilterByStatusCommand}" CommandParameter="Converted to invoice"
+                       ToolTip="Quotations that have an invoice made from them">
+                <StackPanel><TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding ConvertedCount}" /><TextBlock FontSize="12" Text="Converted to invoice" /></StackPanel>
+            </ui:Button>
+        </UniformGrid>
+
+        <!-- Filters -->
+        <Grid Grid.Row="3" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="360" />
+                <ColumnDefinition Width="180" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center"
+                       Text="Recent Quotations" />
+            <ui:TextBox Grid.Column="2" Margin="0,0,8,0"
+                        PlaceholderText="Search number, client, project or contact..."
+                        Icon="{ui:SymbolIcon Search24}"
+                        Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
+            <ComboBox Grid.Column="3"
+                      ItemsSource="{Binding StatusFilters}"
+                      SelectedItem="{Binding SelectedStatusFilter}" />
+        </Grid>
+
+        <!-- Quotations grid -->
+        <ui:Card Grid.Row="4" Padding="0" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <Grid>
+                <DataGrid x:Name="QuotationsGrid"
+                          ItemsSource="{Binding Quotations}"
+                          SelectedItem="{Binding SelectedQuotation}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          SelectionMode="Single"
+                          HeadersVisibility="Column"
+                          RowHeight="44"
+                          BorderThickness="0,0,0,0">
+                    <DataGrid.InputBindings>
+                        <MouseBinding Gesture="LeftDoubleClick"
+                                      Command="{Binding OpenQuotationCommand}"
+                                      CommandParameter="{Binding SelectedItem, ElementName=QuotationsGrid}" />
+                        <KeyBinding Key="Enter"
+                                    Command="{Binding OpenQuotationCommand}"
+                                    CommandParameter="{Binding SelectedItem, ElementName=QuotationsGrid}" />
+                    </DataGrid.InputBindings>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Quotation #" Binding="{Binding QuotationNumber}" Width="1.5*" MinWidth="120"
+                                            ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Issue Date" Binding="{Binding IssueDate, StringFormat=d}" Width="*" MinWidth="88"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Client" Binding="{Binding ClientCompanyName}" Width="2*" MinWidth="120"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTemplateColumn Header="Status" Width="130" SortMemberPath="Status">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox Style="{StaticResource StatusComboBox}"
+                                              ItemsSource="{helpers:EnumBindingSource {x:Type models:QuotationStatus}}"
+                                              SelectedItem="{Binding Status, Mode=OneWay}"
+                                              helpers:SelectionCommand.Command="{Binding DataContext.ChangeStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Valid Until" Binding="{Binding ExpiryDate, StringFormat=d}" Width="*" MinWidth="88"
+                                            ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTemplateColumn Header="Grand Total" Width="1.3*" MinWidth="110" SortMemberPath="GrandTotal" HeaderStyle="{StaticResource RightHeader}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource RightAlignedCell}" FontWeight="SemiBold">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}{1:N2}">
+                                                <Binding Path="DataContext.CurrencySymbol" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                <Binding Path="GrandTotal" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Actions" Width="172">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Icon="{ui:SymbolIcon Edit20}" ToolTip="Open" Padding="6" Margin="0,0,4,0"
+                                                   Command="{Binding DataContext.OpenQuotationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Print20}" ToolTip="Print" Padding="6" Margin="0,0,4,0"
+                                                   Command="{Binding DataContext.PrintQuotationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon ArrowExportLtr20}" ToolTip="Export (PDF, Excel or CSV)" Padding="6" Margin="0,0,4,0"
+                                                   Command="{Binding DataContext.ExportQuotationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Delete20}" ToolTip="Delete" Padding="6"
+                                                   Command="{Binding DataContext.DeleteQuotationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Style="{StaticResource CardCaption}"
+                           Text="No quotations match the current filter."
+                           Visibility="{Binding Quotations.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
+            </Grid>
+        </ui:Card>
+    </Grid>
+</UserControl>

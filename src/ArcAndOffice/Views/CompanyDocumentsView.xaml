@@ -1,0 +1,189 @@
+<UserControl x:Class="ArcAndOffice.Views.CompanyDocumentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:CompanyDocumentsViewModel}"
+             d:DesignWidth="1300" d:DesignHeight="760">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Company Documents" />
+                <TextBlock Style="{StaticResource PageSubtitle}" TextTrimming="CharacterEllipsis" MaxWidth="640" HorizontalAlignment="Left"
+                           Text="{Binding StorageRoot, StringFormat='Stored in {0}'}" ToolTip="{Binding StorageRoot}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Margin="0,0,8,0"
+                           Command="{Binding OpenStorageFolderCommand}" />
+                <ui:Button Content="Check files" Icon="{ui:SymbolIcon ShieldCheckmark24}" Margin="0,0,8,0"
+                           Command="{Binding CheckFilesCommand}"
+                           ToolTip="Finds documents that are missing from the storage folder or have changed since upload"
+                           Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <ui:Button Content="Upload" Icon="{ui:SymbolIcon ArrowUpload24}" Appearance="Primary"
+                           Command="{Binding NewUploadCommand}"
+                           Visibility="{Binding CanUpload, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Categories -->
+            <ui:Card Grid.Column="0" Padding="12" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"
+                                Visibility="{Binding CanManageCategories, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Separator Margin="0,0,0,12" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Category name" />
+                        <TextBox Margin="0,0,0,8" Text="{Binding CategoryName, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Margin="0,0,0,8" Content="Protected" ToolTip="Only managers and administrators can see or open documents in a protected category" IsChecked="{Binding CategoryProtected}" />
+                        <UniformGrid Columns="3">
+                            <ui:Button Content="Add" HorizontalAlignment="Stretch" Margin="0,0,4,0" Command="{Binding AddCategoryCommand}"
+                                       ToolTip="Create a new category with this name" />
+                            <ui:Button Content="Save" HorizontalAlignment="Stretch" Margin="0,0,4,0" Command="{Binding SaveCategoryCommand}"
+                                       ToolTip="Rename the selected category or change whether it is protected" />
+                            <ui:Button Content="Archive" HorizontalAlignment="Stretch" Command="{Binding ToggleArchiveCategoryCommand}"
+                                       ToolTip="Archive or restore the selected category" />
+                        </UniformGrid>
+                    </StackPanel>
+
+                    <ListBox ItemsSource="{Binding CategoryNodes}" SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                             Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <!-- The count stays on the right; a long name is the part that gets shortened. -->
+                                <DockPanel Margin="2,4" ToolTip="{Binding Name}">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <ui:SymbolIcon DockPanel.Dock="Right" Symbol="LockClosed16" FontSize="14" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                   ToolTip="Protected: managers and administrators only"
+                                                   Visibility="{Binding IsProtected, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <TextBlock DockPanel.Dock="Right" Text="archived" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                               Visibility="{Binding IsArchived, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Folder24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </ui:Card>
+
+            <!-- Files -->
+            <ui:Card Grid.Column="2" Padding="16" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <DockPanel>
+                    <!-- Two rows, and the second wraps, so the controls never get cut off in a narrow window. -->
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <ui:TextBox Margin="0,0,0,8" PlaceholderText="Search name, description or uploader..."
+                                    Icon="{ui:SymbolIcon Search24}"
+                                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
+                        <WrapPanel>
+                            <ComboBox Width="120" Margin="0,0,8,4" ItemsSource="{Binding TypeFilters}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedType}" ToolTip="Show only one kind of file" />
+                            <ComboBox Width="140" Margin="0,0,12,4" ItemsSource="{Binding SortChoices}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedSort}" ToolTip="Sort by" />
+                            <CheckBox Content="Show archived" IsChecked="{Binding ShowArchived}" VerticalAlignment="Center" Margin="0,0,0,4" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource CardCaption}" Margin="0,10,0,0" Text="{Binding Summary}" />
+
+                    <DataGrid ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              SelectionMode="Single" HeadersVisibility="Column" RowHeight="40"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="90"
+                                                ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Category" Binding="{Binding CategoryName}" Width="1.3*" MinWidth="70"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                            <DataGridTextColumn Header="Type" Binding="{Binding TypeLabel}" Width="1.1*" MinWidth="60"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="*" MinWidth="55"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                            <DataGridTextColumn Header="Uploaded" Binding="{Binding UploadedText}" Width="1.3*" MinWidth="80"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                            <DataGridTextColumn Header="By" Binding="{Binding UploadedBy}" Width="*" MinWidth="50"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" MinWidth="60"
+                                                ElementStyle="{StaticResource CenteredCell}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </ui:Card>
+
+            <!-- Upload / details -->
+            <ui:Card Grid.Column="4" Width="340" Padding="20" VerticalAlignment="Top"
+                     Visibility="{Binding IsPanelOpen, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding PanelTitle}" />
+
+                    <StackPanel Visibility="{Binding IsUploading, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="File *" />
+                        <DockPanel Margin="0,0,0,10">
+                            <ui:Button DockPanel.Dock="Right" Content="Browse…" Margin="8,0,0,0" Command="{Binding BrowseFileCommand}" />
+                            <TextBox IsReadOnly="True" Text="{Binding SourcePath, Mode=OneWay}" ToolTip="{Binding SourcePath}" />
+                        </DockPanel>
+                    </StackPanel>
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Name *" />
+                    <TextBox Margin="0,0,0,10" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Category *" />
+                    <ComboBox Margin="0,0,0,4" ItemsSource="{Binding UploadCategories}" DisplayMemberPath="Name"
+                              SelectedItem="{Binding EditCategory}" IsEnabled="{Binding IsUploading}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,0,0,10" Text="{Binding ProtectedNotice}"
+                               Visibility="{Binding ProtectedNotice, Converter={StaticResource NullToVisibilityConverter}}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description" />
+                    <TextBox Style="{StaticResource MultilineTextBox}" Height="70" Margin="0,0,0,10"
+                             Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Related customer (optional)" />
+                    <ComboBox Margin="0,0,0,10" ItemsSource="{Binding CustomerChoices}" DisplayMemberPath="Name"
+                              SelectedItem="{Binding SelectedCustomer}" IsEnabled="{Binding IsEditable}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Related supplier (optional)" />
+                    <ComboBox Margin="0,0,0,10" ItemsSource="{Binding SupplierChoices}" DisplayMemberPath="Name"
+                              SelectedItem="{Binding SelectedSupplier}" IsEnabled="{Binding IsEditable}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Related quotation or invoice number (optional)" />
+                    <TextBox Margin="0,0,0,12" Text="{Binding RelatedNumber, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="2,0,0,14" Text="{Binding FileInfo}"
+                               Visibility="{Binding IsExisting, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                    <WrapPanel HorizontalAlignment="Right">
+                        <ui:Button Content="Open" Icon="{ui:SymbolIcon Open24}" Margin="0,0,8,8" Command="{Binding PreviewCommand}"
+                                   ToolTip="Open a read-only copy in the program that handles this type of file"
+                                   Visibility="{Binding IsExisting, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <ui:Button Content="Download" Icon="{ui:SymbolIcon ArrowDownload24}" Margin="0,0,8,8" Command="{Binding DownloadCommand}"
+                                   Visibility="{Binding IsExisting, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <ui:Button Content="{Binding ArchiveText}" Icon="{ui:SymbolIcon Archive24}" Margin="0,0,8,8" Command="{Binding ToggleArchiveCommand}"
+                                   Visibility="{Binding CanArchive, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <ui:Button Content="Cancel" Margin="0,0,8,8" Command="{Binding CancelCommand}" />
+                        <ui:Button Content="{Binding SaveText}" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Margin="0,0,0,8"
+                                   Command="{Binding SaveCommand}"
+                                   Visibility="{Binding CanSave, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    </WrapPanel>
+                </StackPanel>
+            </ui:Card>
+        </Grid>
+    </Grid>
+</UserControl>

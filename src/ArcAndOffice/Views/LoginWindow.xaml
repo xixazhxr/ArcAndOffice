@@ -1,0 +1,74 @@
+<ui:FluentWindow x:Class="ArcAndOffice.Views.LoginWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+                 xmlns:helpers="clr-namespace:ArcAndOffice.Helpers"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=vm:LoginViewModel}"
+                 Title="ArcAndOffice"
+                 Icon="pack://application:,,,/Assets/AppIcon.ico"
+                 Width="460" SizeToContent="Height" ResizeMode="NoResize"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="None"
+                 Background="{DynamicResource ApplicationBackgroundBrush}"
+                 WindowCornerPreference="Round"
+                 FocusManager.FocusedElement="{Binding ElementName=UsernameBox}">
+    <Grid Background="{DynamicResource ApplicationBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" ShowMaximize="False" ShowMinimize="False" />
+
+        <StackPanel Grid.Row="1" Margin="40,8,40,36">
+            <!-- Brand -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,28">
+                <ContentControl Style="{StaticResource Brand.Mark}" Width="44" Height="44" Padding="6.6"
+                                VerticalAlignment="Center" />
+                <ContentControl Style="{StaticResource Brand.Wordmark}" Height="30" Margin="14,2,0,0"
+                                VerticalAlignment="Center" AutomationProperties.Name="Arc &amp; Office" />
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Heading}" />
+            <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap" Margin="0,4,0,20"
+                       Text="{Binding Prompt}" />
+
+            <!-- Errors are written out, not just coloured -->
+            <Border Margin="0,0,0,16" Padding="12,10" CornerRadius="6"
+                    Background="{StaticResource AttentionBackgroundBrush}"
+                    Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibilityConverter}}"
+                    AutomationProperties.LiveSetting="Assertive">
+                <DockPanel>
+                    <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ErrorCircle24" FontSize="18" Margin="0,1,10,0"
+                                   VerticalAlignment="Top" Foreground="{StaticResource AttentionTextBrush}" />
+                    <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                               Foreground="{StaticResource AttentionTextBrush}" />
+                </DockPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Username" />
+            <TextBox x:Name="UsernameBox" Margin="0,0,0,12" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
+
+            <StackPanel Visibility="{Binding IsSetup, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Your name" />
+                <TextBox Margin="0,0,0,12" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Password" />
+            <PasswordBox Margin="0,0,0,12" helpers:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
+
+            <StackPanel Visibility="{Binding IsSetup, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Confirm password" />
+                <PasswordBox Margin="0,0,0,12" helpers:PasswordBoxBinding.BoundPassword="{Binding ConfirmPassword, Mode=TwoWay}" />
+            </StackPanel>
+
+            <ui:Button Margin="0,12,0,0" Height="40" HorizontalAlignment="Stretch" Appearance="Primary" IsDefault="True"
+                       Content="{Binding SubmitText}" Command="{Binding SubmitCommand}" />
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>

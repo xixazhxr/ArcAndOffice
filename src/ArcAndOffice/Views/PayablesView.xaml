@@ -1,0 +1,114 @@
+<UserControl x:Class="ArcAndOffice.Views.PayablesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ArcAndOffice.ViewModels"
+             xmlns:helpers="clr-namespace:ArcAndOffice.Helpers"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:PayablesViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="700">
+    <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="356" />
+        </Grid.ColumnDefinitions>
+
+        <ui:Card Grid.Column="0" Padding="16" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <DockPanel>
+                <UniformGrid DockPanel.Dock="Top" Columns="2" Margin="-4,0,-4,10">
+                    <StackPanel Margin="4">
+                        <TextBlock Style="{StaticResource CardCaption}" Text="{Binding CurrencySymbol, StringFormat=You owe suppliers ({0})}" />
+                        <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding TotalOutstanding, StringFormat=N2}" />
+                    </StackPanel>
+                    <StackPanel Margin="4">
+                        <TextBlock Style="{StaticResource CardCaption}" Text="{Binding CurrencySymbol, StringFormat=Of which overdue ({0})}" />
+                        <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding TotalOverdue, StringFormat=N2}" />
+                    </StackPanel>
+                </UniformGrid>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                    <ui:Button Content="Cancel bill…" Icon="{ui:SymbolIcon DismissCircle24}" Margin="0,0,8,0" Command="{Binding CancelBillCommand}"
+                               ToolTip="Mark a wrong bill as cancelled. It stays on record."
+                               Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <ui:Button Content="Open bill" Icon="{ui:SymbolIcon Open24}" Margin="0,0,12,0" Command="{Binding OpenAttachmentCommand}" />
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource CardCaption}" Text="{Binding Summary}" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Bills}" SelectedItem="{Binding SelectedBill}" AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" SelectionMode="Single" HeadersVisibility="Column" RowHeight="38"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Supplier" Binding="{Binding SupplierName}" Width="1.5*" MinWidth="80" ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Reference" Binding="{Binding Bill.Reference}" Width="1.1*" MinWidth="70" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Due" Binding="{Binding Bill.DueDate, StringFormat=d}" Width="*" MinWidth="76" ElementStyle="{StaticResource CenteredCell}" />
+                        <DataGridTextColumn Header="Amount" Binding="{Binding Bill.Amount, StringFormat=N2}" Width="*" MinWidth="76"
+                                            ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
+                        <DataGridTextColumn Header="Paid" Binding="{Binding Paid, StringFormat=N2}" Width="*" MinWidth="70"
+                                            ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
+                        <DataGridTextColumn Header="Owed" Binding="{Binding Outstanding, StringFormat=N2}" Width="*" MinWidth="70"
+                                            ElementStyle="{StaticResource RightAlignedCell}" HeaderStyle="{StaticResource RightHeader}" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding StateLabel}" Width="1.1*" MinWidth="76" ElementStyle="{StaticResource CenteredCell}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </ui:Card>
+
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+        <StackPanel>
+            <ui:Card Padding="20" Margin="0,0,0,12" Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding PayTitle}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Payment date" />
+                    <DatePicker Margin="0,0,0,10" SelectedDate="{Binding PayDate}" SelectedDateFormat="Short" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CurrencySymbol, StringFormat=Amount ({0})}" />
+                    <TextBox Margin="0,0,0,10" HorizontalContentAlignment="Right" Text="{Binding PayAmount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Record it as" />
+                    <ComboBox Margin="0,0,0,12" ItemsSource="{Binding PaymentCategories}" DisplayMemberPath="Name" SelectedItem="{Binding PayCategory}" />
+                    <ui:Button HorizontalAlignment="Right" Content="Record payment" Icon="{ui:SymbolIcon Money24}" Appearance="Primary" Command="{Binding PayCommand}" />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card Padding="20" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="Record a supplier bill" />
+                    <TextBlock Style="{StaticResource CardCaption}" TextWrapping="Wrap" Margin="0,0,0,8" Text="You can view bills but not record them."
+                               Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" />
+                    <StackPanel Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Supplier" />
+                        <ComboBox Margin="0,0,0,10" ItemsSource="{Binding Suppliers}" DisplayMemberPath="CompanyName" SelectedItem="{Binding Supplier}" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Supplier's invoice number" />
+                        <TextBox Margin="0,0,0,10" MaxLength="100" Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Bill date" />
+                                <DatePicker SelectedDate="{Binding BillDate}" SelectedDateFormat="Short" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Due date" />
+                                <DatePicker SelectedDate="{Binding DueDate}" SelectedDateFormat="Short" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CurrencySymbol, StringFormat=Amount ({0})}" />
+                        <TextBox Margin="0,0,0,10" HorizontalContentAlignment="Right" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Description" />
+                        <TextBox Style="{StaticResource MultilineTextBox}" Height="56" Margin="0,0,0,10" MaxLength="1000"
+                                 Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="The bill itself (optional)" />
+                        <DockPanel Margin="0,0,0,12" Visibility="{Binding CanAttach, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <ui:Button DockPanel.Dock="Right" Content="Remove" Margin="8,0,0,0" Command="{Binding RemoveAttachmentCommand}"
+                                       Visibility="{Binding HasAttachment, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <ui:Button DockPanel.Dock="Left" Content="Attach file…" Icon="{ui:SymbolIcon Attach24}" Margin="0,0,8,0" Command="{Binding AttachCommand}" />
+                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding AttachmentName}" />
+                        </DockPanel>
+                        <ui:Button HorizontalAlignment="Right" Content="Record bill" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding AddBillCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </ui:Card>
+        </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

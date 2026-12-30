@@ -68,7 +68,7 @@ Quotation (approved) ──> Invoice ──┬──> Delivery Order (partial al
 
 **1d. Theme**
 - [x] `Views/Theme.xaml` holds the palette and overrides the WPF-UI brushes; remove hex colours from views
-- [x] Button text on orange is ink black. White on `#E85D1A` is 3.5:1, below the 4.5:1 minimum; black is 5.3:1
+- [x] Button text on orange is ink black. White on `#E35205` is 3.8:1, below the 4.5:1 minimum; black is 4.8:1
 - [x] Orange only for primary actions, active navigation and selection
 - [x] Tabular numerals on all amounts
 
@@ -107,9 +107,9 @@ Collect the data early; no connection to LHDN yet.
 
 ## 6. Phase 4: purchases and document vault
 
-- [ ] Suppliers, purchase orders and supplier bills with due dates; payables aging
-- [ ] Attach files to any document, customer or supplier; standalone files with folders and tags
-- [ ] Files are copied into the data folder under a content hash; the database holds only metadata
+- [x] Suppliers (list, detail form, permissions). Purchase orders, supplier bills with due dates and payables aging are not built yet
+- [x] Standalone files in categories (Company Documents), each optionally linked to a customer, supplier, quotation or invoice. Not built: attaching files from inside an invoice or customer page, and tags
+- [x] Files are copied into a configurable folder under a generated name with a recorded SHA-256; the database holds only metadata. (Stored by GUID rather than by content hash so the same file may exist in two categories)
 - [ ] **Backups must include the vault.** Today they copy only the database
 - [ ] Expiry dates and a dashboard reminder list (SSM, licences, insurance, tenancy)
 - [ ] Search by name, tag and note (SQLite full-text search)
@@ -130,7 +130,7 @@ Collect the data early; no connection to LHDN yet.
 
 - [ ] Installer and signed executable; updates that back up before migrating
 - [ ] First-run setup for the buyer's company. No sample customers or quotations in a buyer's database
-- [ ] Product name and icon that are not specific to quotations
+- [x] Product name and icon that are not specific to quotations: ArcAndOffice, with the Ampersand Seal shared with ArcAndLab Professionals
 - [ ] Licence keys, and what still works when one lapses (reading and exporting always should)
 - [ ] Each buyer uses their own MyInvois credentials; none are shipped in the app
 - [ ] Licence terms of every bundled library checked, QuestPDF first (its [free licence](https://www.questpdf.com/license/community.html) ends at USD 1m yearly revenue; whether it may ship inside software you sell is not confirmed)
@@ -145,7 +145,7 @@ Collect the data early; no connection to LHDN yet.
 |---|---|
 | Stock | Deduct on an issued DO and restore on void. Only useful if you sell goods |
 | Multiple companies | Simplest as one database per company, chosen at start |
-| Users, roles, approvals | Needs a shared server database. With a local SQLite file, anyone who can open the folder can bypass roles |
+| Users, roles, approvals | Sign-in, four roles, enforced permissions, lockout, idle lock and an activity log are built (see the README). **Limit:** with a local SQLite file, anyone who can open the data folder can still read or edit the database directly, so roles protect against mistakes and casual access, not a determined insider. Real protection needs a shared server database (PostgreSQL) and file permissions on the server. Approval workflows beyond quotation approve / reject are not built |
 | OCR | The separate OCRT project may be reusable. Results only pre-fill a form that the user confirms |
 
 ## 10. Decisions
@@ -176,7 +176,23 @@ Sources: [RM3m exemption](https://jomeinvoice.my/article/lhdn-e-invoice-general-
 
 | Risk | Handling |
 |---|---|
-| An upgrade damages real data | Backup before migration (exists), a migration test per schema change, trial on a copy via `QCG_DATA_DIR` |
+| An upgrade damages real data | Backup before migration (exists), a migration test per schema change, trial on a copy via `ARCANDOFFICE_DATA_DIR` |
 | Sen-level rounding differences | One calculation service; credits worked out cumulatively; randomised tests |
 | Tax rules change | Rates and code lists are data; tax is stored as issued |
 | Scope grows | Finish a phase's "finished when" check before starting the next |
+
+## 11. Progress against the OfficeHub brief
+
+The brief (`OfficeHub_Master_Development_Prompt.md`) numbers its own phases; they are not the phases above. Decisions taken: keep the name **ArcAndOffice**, keep **SQLite** for now, keep the cream / black / orange look shared with ArcAndLab Professionals.
+
+| Brief phase | State |
+|---|---|
+| 1. Foundation: login, dashboard, navigation, DI, logging | Done, except Serilog file logging (not added; failures are shown in dialogs and security events go to the activity log) |
+| 2. Shared business data: customers, suppliers, company settings, numbering | Done. Document numbering existed already (prefixes in Company Settings) |
+| 3. Company Document Management | Done: upload, categories, search, open, download, metadata, permissions, protected categories, integrity checks, backup. Not built: an in-app PDF viewer (documents open in the default program) |
+| 4. Quotation generator | Existed, then closed against the brief: project name and description, per-status counts on the dashboard, "converted to invoice" view, Print |
+| 5. Invoice generator | Existed, then closed against the brief: invoice summary counts (issued, paid, unpaid, overdue, total invoiced), Download PDF and Print on each row. A quotation is shown as "converted" while it has a live invoice; the stored status stays Approved |
+| 6. Account management: income, expenses, receivables, payables, reports | Done: overview, income (customer payments automatic, other income entered), expenses, supplier bills and payables, receivables, six reports to PDF / Excel, reversals instead of edits, attachments via Company Documents. Not built: adding your own categories, budgets, bank reconciliation, double-entry |
+| 7. Security and finalisation | Partly: roles, lockout, idle lock, activity log (now also every financial entry, reversal and bill action), backups done. Open: audit trail for issuing / voiding invoices and recording payments, PostgreSQL, deployment guide |
+
+Still different from the brief: no sample data should ship to a buyer (the first-run seed still creates sample customers and quotations), and the brief's navy sidebar and blue accent are not used.
