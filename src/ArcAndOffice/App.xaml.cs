@@ -56,6 +56,8 @@ public partial class App : Application
         services.AddSingleton<IAuditService, AuditService>();
         services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<IUserService, UserService>();
+        services.AddSingleton<IGuideService, GuideService>();
+        services.AddSingleton<GuideViewModel>();
         services.AddSingleton<SessionTimeoutMonitor>();
         services.AddSingleton<ISessionTimeoutMonitor>(sp => sp.GetRequiredService<SessionTimeoutMonitor>());
 

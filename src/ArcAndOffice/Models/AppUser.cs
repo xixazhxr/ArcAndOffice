@@ -25,6 +25,9 @@ public class AppUser
     /// <summary>Set after an administrator resets the password: the user must choose their own before working.</summary>
     public bool MustChangePassword { get; set; }
 
+    /// <summary>True once this person has finished or skipped the first-time guide, so it is not shown again on its own.</summary>
+    public bool GuideSeen { get; set; }
+
     public int FailedLoginCount { get; set; }
     public DateTime? LockedUntilUtc { get; set; }
     public DateTime? LastLoginUtc { get; set; }

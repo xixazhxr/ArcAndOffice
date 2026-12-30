@@ -33,6 +33,9 @@
     <Color x:Key="ShadowTintColor">#4A2A10</Color>
     <Color x:Key="BrandTileOnInkColor">#38332E</Color>
 
+    <!-- The guide popup: the app behind it stays visible but dimmed -->
+    <SolidColorBrush x:Key="GuideScrimBrush" Color="#B3141312" />
+
     <!-- Sidebar: ink with cream text; orange only marks the active page -->
     <LinearGradientBrush x:Key="SidebarBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#211E1B" Offset="0" />

@@ -16,6 +16,12 @@ public partial class MainWindow : FluentWindow
         // The sidebar lists pages under headings (Sales, Directory, ...); the view model only knows each page's Group.
         CollectionViewSource.GetDefaultView(viewModel.MenuItems).GroupDescriptions.Add(new PropertyGroupDescription("Group"));
 
+        // When the guide opens, put the cursor on its Next button so Enter carries on and Esc skips.
+        GuideOverlay.IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is true) Dispatcher.BeginInvoke(() => GuideNext.Focus());
+        };
+
         // When the lock screen appears, put the cursor in its password box.
         UnlockBox.IsVisibleChanged += (_, e) =>
         {

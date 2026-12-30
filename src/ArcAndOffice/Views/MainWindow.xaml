@@ -39,9 +39,6 @@
             </Border.Style>
         </Border>
 
-        <!-- The TitleBar keeps dragging and the window buttons; the brand is drawn over its empty left side.
-             The overlay ignores the mouse so the title bar underneath still receives drags and double-clicks. -->
-        <ui:TitleBar Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" />
         <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,30,0,0"
                     IsHitTestVisible="False">
             <!-- The logo brushes are dynamic resources, so on the ink sidebar the wordmark is cream. -->
@@ -92,10 +89,22 @@
                         Background="{StaticResource UserCardBrush}"
                         BorderBrush="{StaticResource SidebarLineBrush}">
                     <StackPanel>
-                        <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                   Foreground="{StaticResource TotalTextBrush}" />
-                        <TextBlock Text="{Binding UserRole}" FontSize="12"
-                                   Foreground="{StaticResource SidebarMutedBrush}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource TotalTextBrush}" />
+                                <TextBlock Text="{Binding UserRole}" FontSize="12"
+                                           Foreground="{StaticResource SidebarMutedBrush}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Style="{StaticResource Sidebar.Button}" Width="30" Height="30" Padding="0" VerticalAlignment="Top"
+                                    ToolTip="Show the guide" AutomationProperties.Name="Guide" Command="{Binding Guide.StartCommand}">
+                                <ui:SymbolIcon Symbol="QuestionCircle24" FontSize="16" />
+                            </Button>
+                        </Grid>
                         <Grid Margin="0,10,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -168,6 +177,77 @@
             </Border>
         </Grid>
 
+        <!-- First-time guide: a step-by-step popup over the app. Esc or "Skip guide" closes it, and it will not
+             open by itself again. The page it is talking about is shown behind the dim background. -->
+        <Grid x:Name="GuideOverlay" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Grid.ColumnSpan="2"
+              Visibility="{Binding Guide.IsOpen, Converter={StaticResource BoolToVisibilityConverter}}"
+              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+            <Grid.InputBindings>
+                <KeyBinding Key="Escape" Command="{Binding Guide.SkipCommand}" />
+            </Grid.InputBindings>
+            <Rectangle Fill="{StaticResource GuideScrimBrush}" />
+            <Border Width="600" Height="480" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Padding="34,30,34,24" CornerRadius="16" BorderThickness="1"
+                    Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    AutomationProperties.Name="Guide" AutomationProperties.LiveSetting="Polite">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="30" ShadowDepth="6" Direction="270" Opacity="0.3" Color="{StaticResource ShadowTintColor}" />
+                </Border.Effect>
+                <DockPanel LastChildFill="True">
+                    <!-- Buttons stay put at the bottom, so the card does not change size from step to step -->
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,18,0,0">
+                        <ui:Button DockPanel.Dock="Left" Content="Skip guide" VerticalAlignment="Center"
+                                   ToolTip="Close the guide. You can open it again with the ? button in the sidebar."
+                                   Command="{Binding Guide.SkipCommand}" />
+                        <ui:Button x:Name="GuideNext" DockPanel.Dock="Right" Appearance="Primary" IsDefault="True"
+                                   Margin="8,0,0,0" MinWidth="96" FontWeight="SemiBold"
+                                   Content="{Binding Guide.NextText}" Command="{Binding Guide.NextCommand}" />
+                        <ui:Button DockPanel.Dock="Right" Content="Back" MinWidth="72"
+                                   Command="{Binding Guide.BackCommand}"
+                                   Visibility="{Binding Guide.CanGoBack, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <TextBlock />
+                    </DockPanel>
+
+                    <StackPanel>
+                        <Grid Margin="0,0,0,18">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource IconChip}" Width="48" Height="48" CornerRadius="12">
+                                <ui:SymbolIcon Symbol="{Binding Guide.Icon}" FontSize="26" Foreground="{StaticResource AccentIconBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource CardCaption}" FontWeight="SemiBold" Text="{Binding Guide.ProgressText}" />
+                                <ProgressBar Style="{StaticResource ThinProgress}" Margin="0,8,0,0"
+                                             Value="{Binding Guide.Progress, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource PageTitle}" FontSize="24" TextWrapping="Wrap" Text="{Binding Guide.Title}" />
+                        <TextBlock Margin="0,8,0,16" FontSize="14" TextWrapping="Wrap" LineHeight="21"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Guide.Body}" />
+
+                        <ItemsControl ItemsSource="{Binding Guide.Points}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,9">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="6" Height="6" Margin="2,8,12,0" VerticalAlignment="Top"
+                                                 Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                                        <TextBlock Grid.Column="1" FontSize="13.5" TextWrapping="Wrap" LineHeight="20" Text="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
         <!-- Lock screen: shown after a stretch with no keyboard or mouse use -->
         <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource ApplicationBackgroundBrush}"
               Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -203,5 +283,9 @@
                 </StackPanel>
             </ui:Card>
         </Grid>
+
+        <!-- The TitleBar keeps dragging and the window buttons; the brand is drawn over its empty left side.
+             It comes last so the guide's dim background never covers the window buttons. -->
+        <ui:TitleBar Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" />
     </Grid>
 </ui:FluentWindow>

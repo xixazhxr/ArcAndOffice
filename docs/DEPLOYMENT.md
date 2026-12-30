@@ -50,7 +50,8 @@ To remove it: delete the program folder. Your data is **not** in that folder and
 2. Open **Company Settings** and fill in the company name, address, tax ID, bank details (printed on invoices), tax rate and name (e.g. SST), currency, number prefixes and default terms. Add the logo if you have one.
 3. Choose where documents are stored (*Company Documents Storage*). The default is fine for one PC. A shared folder on another PC or a NAS also works, if the PC running ArcAndOffice can always reach it.
 4. Open **Users** and add the other people, each with the lowest role that lets them do their work (Staff, Accountant, Manager, Administrator; the README has the table). Everyone gets a one-time password and must choose their own at first sign-in.
-5. Make a backup straight away (section 7) so you know it works.
+5. The first time each person signs in, a short guide opens by itself. They can skip it, and reopen it later with the ? button in the sidebar.
+6. Make a backup straight away (section 7) so you know it works.
 
 A new installation is **empty**. No sample customers or quotations are made. To try the program with sample data, start it once with the environment variable `ARCANDOFFICE_DEMO_DATA=1` on a brand-new data folder (see section 6). Never do that on real data: the sample records are only added to an empty database.
 

@@ -19,7 +19,7 @@ public partial class MainViewModel : ObservableObject
     private bool _syncingSelection;
 
     public MainViewModel(INavigationService navigation, ISessionService session, IAuthService auth,
-        ISessionTimeoutMonitor timeout, IAccountDialogService accountDialogs, IAuditService audit)
+        ISessionTimeoutMonitor timeout, IAccountDialogService accountDialogs, IAuditService audit, GuideViewModel guide)
     {
         Navigation = navigation;
         _session = session;
@@ -27,6 +27,7 @@ public partial class MainViewModel : ObservableObject
         _timeout = timeout;
         _accountDialogs = accountDialogs;
         _audit = audit;
+        Guide = guide;
 
         Navigation.Navigated += OnNavigated;
         _session.Changed += (_, _) => OnSessionChanged();
@@ -48,9 +49,18 @@ public partial class MainViewModel : ObservableObject
             new("Company Settings", SymbolRegular.Settings24, typeof(SettingsViewModel), () => Navigation.NavigateToAsync<SettingsViewModel>(), Permission.ManageSettings, "Admin"),
         };
         MenuItems = new ObservableCollection<NavigationItem>();
+
+        // The guide shows each page it talks about behind the popup, by going through the same door as the menu.
+        Guide.NavigateTo = async type =>
+        {
+            if (_allItems.FirstOrDefault(i => i.ViewModelType == type) is { } item && MenuItems.Contains(item)) await item.Navigate();
+        };
     }
 
     public INavigationService Navigation { get; }
+
+    /// <summary>The first-time guide popup (also opened from the sidebar's ? button).</summary>
+    public GuideViewModel Guide { get; }
 
     /// <summary>The menu entries the signed-in user's role may open.</summary>
     public ObservableCollection<NavigationItem> MenuItems { get; }
@@ -106,6 +116,7 @@ public partial class MainViewModel : ObservableObject
         IsLocked = false;
         _timeout.Start();
         await Navigation.NavigateToAsync<DashboardViewModel>();
+        await Guide.OpenIfFirstTimeAsync();   // only for someone who has not seen it
     }
 
     private void OnSessionChanged()
