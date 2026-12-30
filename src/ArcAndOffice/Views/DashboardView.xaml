@@ -22,13 +22,14 @@
         <!-- Header -->
         <Grid Grid.Row="0" Margin="0,0,0,22">
             <StackPanel>
-                <TextBlock Style="{StaticResource Overline}" Text="SALES" Margin="1,0,0,2" />
                 <TextBlock Style="{StaticResource PageTitle}" Text="Dashboard" />
                 <TextBlock Style="{StaticResource PageSubtitle}" Text="Where your quotations stand today" />
             </StackPanel>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Orientation="Horizontal">
-                <ui:ProgressRing IsIndeterminate="True" Width="24" Height="24" Margin="0,0,12,0"
-                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <Border Width="36" Height="24">
+                    <ui:ProgressRing IsIndeterminate="True" Width="24" Height="24" HorizontalAlignment="Left"
+                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
+                </Border>
                 <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,8,0"
                            Command="{Binding RefreshCommand}" />
                 <ui:Button Content="Export List" Icon="{ui:SymbolIcon ArrowExportLtr24}"
@@ -42,17 +43,19 @@
             <Border Margin="7" Padding="20,18" CornerRadius="12" BorderThickness="1"
                     Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="#5A3A1A" />
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="{StaticResource ShadowTintColor}" />
                 </Border.Effect>
                 <StackPanel>
                     <Grid>
                         <TextBlock Style="{StaticResource Overline}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="TOTAL QUOTATIONS" VerticalAlignment="Center" />
+                                   Text="Total quotations" VerticalAlignment="Center" />
                         <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right">
                             <ui:SymbolIcon Symbol="DocumentMultiple24" Foreground="{StaticResource AccentIconBrush}" FontSize="19" />
                         </Border>
                     </Grid>
-                    <TextBlock Style="{StaticResource CardValue}" Text="{Binding TotalQuotations}" />
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                        <TextBlock Style="{StaticResource CardValue}" Text="{Binding TotalQuotations}" />
+                    </Viewbox>
                     <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="Across all statuses" />
                 </StackPanel>
             </Border>
@@ -60,17 +63,18 @@
             <Border Margin="7" Padding="20,18" CornerRadius="12" BorderThickness="1"
                     Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="#5A3A1A" />
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="{StaticResource ShadowTintColor}" />
                 </Border.Effect>
                 <StackPanel>
                     <Grid>
                         <TextBlock Style="{StaticResource Overline}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="PENDING / SENT" VerticalAlignment="Center" />
+                                   Text="Pending / sent" VerticalAlignment="Center" />
                         <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right">
                             <ui:SymbolIcon Symbol="Send24" Foreground="{StaticResource AccentIconBrush}" FontSize="19" />
                         </Border>
                     </Grid>
-                    <TextBlock Style="{StaticResource CardValue}">
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                        <TextBlock Style="{StaticResource CardValue}">
                         <TextBlock.Text>
                             <MultiBinding StringFormat="{}{0}{1:N2}">
                                 <Binding Path="CurrencySymbol" />
@@ -78,6 +82,7 @@
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
+                    </Viewbox>
                     <TextBlock Style="{StaticResource CardCaption}" FontSize="12"
                                Text="{Binding PendingCount, StringFormat={}{0} awaiting client response}" />
                 </StackPanel>
@@ -86,17 +91,18 @@
             <!-- Headline card -->
             <Border Margin="7" Padding="20,18" CornerRadius="12" Background="{StaticResource TotalBackgroundBrush}">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.22" Color="#3A1F0A" />
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.22" Color="{StaticResource ShadowTintColor}" />
                 </Border.Effect>
                 <StackPanel>
                     <Grid>
-                        <TextBlock Style="{StaticResource Overline}" Foreground="#FF9A5C"
-                                   Text="APPROVED VALUE" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right" Background="#2EFFFFFF">
-                            <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="#FF9A5C" FontSize="19" />
+                        <TextBlock Style="{StaticResource Overline}" Foreground="{StaticResource SidebarAccentBrush}"
+                                   Text="Approved value" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right" Background="{StaticResource SidebarActiveBrush}">
+                            <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="{StaticResource SidebarAccentBrush}" FontSize="19" />
                         </Border>
                     </Grid>
-                    <TextBlock Style="{StaticResource CardValue}" Foreground="{StaticResource TotalTextBrush}">
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                        <TextBlock Style="{StaticResource CardValue}" Foreground="{StaticResource TotalTextBrush}">
                         <TextBlock.Text>
                             <MultiBinding StringFormat="{}{0}{1:N2}">
                                 <Binding Path="CurrencySymbol" />
@@ -104,7 +110,8 @@
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
-                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Foreground="#C9C1B1"
+                    </Viewbox>
+                    <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Foreground="{StaticResource SidebarMutedBrush}"
                                Text="{Binding ApprovedCount, StringFormat={}{0} approved quotation(s)}" />
                 </StackPanel>
             </Border>
@@ -112,17 +119,19 @@
             <Border Margin="7" Padding="20,18" CornerRadius="12" BorderThickness="1"
                     Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="#5A3A1A" />
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.10" Color="{StaticResource ShadowTintColor}" />
                 </Border.Effect>
                 <StackPanel>
                     <Grid>
                         <TextBlock Style="{StaticResource Overline}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="CONVERSION RATE" VerticalAlignment="Center" />
+                                   Text="Conversion rate" VerticalAlignment="Center" />
                         <Border Style="{StaticResource IconChip}" HorizontalAlignment="Right">
                             <ui:SymbolIcon Symbol="ArrowTrendingLines24" Foreground="{StaticResource AccentIconBrush}" FontSize="19" />
                         </Border>
                     </Grid>
-                    <TextBlock Style="{StaticResource CardValue}" Text="{Binding ConversionRate, StringFormat=P1}" />
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                        <TextBlock Style="{StaticResource CardValue}" Text="{Binding ConversionRate, StringFormat=P1}" />
+                    </Viewbox>
                     <ProgressBar Style="{StaticResource ThinProgress}" Value="{Binding ConversionRate, Mode=OneWay}" Margin="0,2,0,8" />
                     <TextBlock Style="{StaticResource CardCaption}" FontSize="12" Text="{Binding ConversionDetail}" />
                 </StackPanel>
@@ -198,8 +207,7 @@
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{StaticResource TotalBackgroundBrush}" />
-                        <TextBlock FontSize="12" Text="Converted to invoice" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="12" Text="Invoiced" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                     <TextBlock Style="{StaticResource ChipCount}" Text="{Binding ConvertedCount}" />
                 </StackPanel>
@@ -249,9 +257,9 @@
                     </DataGrid.InputBindings>
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Quotation #" Binding="{Binding QuotationNumber}" Width="1.5*" MinWidth="120"
-                                            ElementStyle="{StaticResource CenteredCell}" FontWeight="SemiBold" />
+                                            ElementStyle="{StaticResource MonoCell}" FontWeight="SemiBold" />
                         <DataGridTextColumn Header="Issue Date" Binding="{Binding IssueDate, StringFormat=d}" Width="*" MinWidth="88"
-                                            ElementStyle="{StaticResource CenteredCell}" />
+                                            ElementStyle="{StaticResource MonoCell}" />
                         <DataGridTextColumn Header="Client" Binding="{Binding ClientCompanyName}" Width="2*" MinWidth="120"
                                             ElementStyle="{StaticResource CenteredCell}" />
                         <DataGridTemplateColumn Header="Status" Width="130" SortMemberPath="Status">
@@ -265,7 +273,7 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Valid Until" Binding="{Binding ExpiryDate, StringFormat=d}" Width="*" MinWidth="88"
-                                            ElementStyle="{StaticResource CenteredCell}" />
+                                            ElementStyle="{StaticResource MonoCell}" />
                         <DataGridTemplateColumn Header="Grand Total" Width="1.3*" MinWidth="110" SortMemberPath="GrandTotal" HeaderStyle="{StaticResource RightHeader}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

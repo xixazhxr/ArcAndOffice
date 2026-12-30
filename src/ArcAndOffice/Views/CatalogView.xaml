@@ -106,7 +106,7 @@
                                     <Run Text="Default unit price" />
                                     <Run Text="{Binding CurrencySymbol, Mode=OneWay, StringFormat=({0})}" />
                                 </TextBlock>
-                                <TextBox HorizontalContentAlignment="Right"
+                                <TextBox HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True"
                                          Text="{Binding EditingItem.UnitPrice, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
@@ -114,13 +114,13 @@
                                     <Run Text="Cost price" />
                                     <Run Text="{Binding CurrencySymbol, Mode=OneWay, StringFormat=({0})}" />
                                 </TextBlock>
-                                <TextBox HorizontalContentAlignment="Right"
+                                <TextBox HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True"
                                          Text="{Binding EditingItem.CostPrice, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" />
                             </StackPanel>
                         </Grid>
 
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Tax rate (%)" />
-                        <TextBox HorizontalContentAlignment="Right" Margin="0,0,0,10"
+                        <TextBox HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True" Margin="0,0,0,10"
                                  ToolTip="Tax rate given to this item on quotations, e.g. 8 for service tax, 0 if exempt"
                                  Text="{Binding EditingItem.TaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
 

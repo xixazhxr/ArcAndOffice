@@ -39,7 +39,7 @@
                         <TextBlock Text="Unsaved changes" FontSize="12" Foreground="{StaticResource AttentionTextBrush}" />
                     </Border>
                 </StackPanel>
-                <TextBlock Style="{StaticResource PageSubtitle}" Margin="44,2,0,0"
+                <TextBlock Style="{StaticResource PageSubtitle}" Margin="40,2,0,0"
                            Text="{Binding StatusMessage, TargetNullValue='Fill in the details below — totals update as you type.'}" />
             </StackPanel>
 
@@ -115,7 +115,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="Valid (days)" />
-                                    <TextBox Text="{Binding ValidityDays, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" />
+                                    <TextBox Text="{Binding ValidityDays, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True" IsEnabled="{Binding IsEditable}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="Expiry date" />
@@ -438,7 +438,7 @@
                             <ComboBox Grid.Column="0"
                                       ItemsSource="{helpers:EnumBindingSource {x:Type models:DiscountType}}"
                                       SelectedItem="{Binding DiscountType}" IsEnabled="{Binding IsEditable}" />
-                            <TextBox Grid.Column="2" HorizontalContentAlignment="Right"
+                            <TextBox Grid.Column="2" HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True"
                                      Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
                         <Grid Margin="0,0,0,12">
@@ -471,7 +471,7 @@
                                 <ColumnDefinition Width="120" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Shipping" />
-                            <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
+                            <TextBox Grid.Column="1" HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True"
                                      Text="{Binding ShippingFee, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
                         <Grid Margin="0,0,0,8">
@@ -480,7 +480,7 @@
                                 <ColumnDefinition Width="120" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Other fees" />
-                            <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
+                            <TextBox Grid.Column="1" HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True"
                                      Text="{Binding OtherFees, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
                         <Grid Margin="0,0,0,12">
@@ -490,7 +490,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Style="{StaticResource SummaryLabel}" Text="Tax on shipping &amp; fees (%)"
                                        ToolTip="Leave at 0 if shipping and other fees are not taxable" />
-                            <TextBox Grid.Column="1" HorizontalContentAlignment="Right"
+                            <TextBox Grid.Column="1" HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True"
                                      Text="{Binding ChargesTaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsEnabled="{Binding IsEditable}" />
                         </Grid>
 
@@ -538,11 +538,11 @@
                         <Border Margin="0,8,0,0" Padding="16" CornerRadius="8"
                                 Background="{StaticResource TotalBackgroundBrush}">
                             <StackPanel>
-                                <TextBlock Text="GRAND TOTAL" FontSize="12" FontWeight="SemiBold"
+                                <TextBlock Text="Grand total" FontSize="12" FontWeight="SemiBold"
                                            Foreground="{StaticResource TotalTextBrush}" Opacity="0.85" />
                                 <!-- A total never breaks across lines: very large amounts shrink to fit instead. -->
                                 <Viewbox Margin="0,4,0,0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
-                                    <TextBlock FontSize="30" FontWeight="Bold" Typography.NumeralAlignment="Tabular"
+                                    <TextBlock FontSize="28" FontWeight="Bold" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True" Typography.NumeralAlignment="Tabular"
                                                Foreground="{StaticResource TotalTextBrush}">
                                         <TextBlock.Text>
                                             <MultiBinding StringFormat="{}{0}{1:N2}">
@@ -563,7 +563,7 @@
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" HorizontalContentAlignment="Right"
+                            <TextBox Grid.Column="0" HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True"
                                      Text="{Binding TaxRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
                             <ui:Button Grid.Column="2" Content="Apply to all lines" Command="{Binding ApplyTaxRateToAllLinesCommand}"
                                        ToolTip="Set every line's Tax % to this rate" />

@@ -136,7 +136,7 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Style="{StaticResource FieldLabel}" Text="Default validity (days)" />
-                                        <TextBox Text="{Binding DefaultValidityDays, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBox Text="{Binding DefaultValidityDays, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True" />
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Style="{StaticResource FieldLabel}" Margin="2,2,0,10"

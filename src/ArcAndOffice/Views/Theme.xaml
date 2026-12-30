@@ -30,6 +30,9 @@
     <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
     <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
 
+    <Color x:Key="ShadowTintColor">#4A2A10</Color>
+    <Color x:Key="BrandTileOnInkColor">#38332E</Color>
+
     <!-- Sidebar: ink with cream text; orange only marks the active page -->
     <LinearGradientBrush x:Key="SidebarBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#211E1B" Offset="0" />

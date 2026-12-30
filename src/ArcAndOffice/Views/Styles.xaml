@@ -57,19 +57,17 @@
     </DataTemplate>
 
     <!-- Typography -->
-    <!-- Page titles and section headings use the logo typeface; see Typography.xaml -->
+    <!-- Headings are the normal text font in bold (no capitals, no second typeface); figures use the monospaced font, see Typography.xaml -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Font.Serif}" />
-        <Setter Property="FontSize" Value="32" />
-        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
-    <!-- Small tracked heading above a page title or card caption (set the text in capitals) -->
+    <!-- Small bold caption above a figure on a card -->
     <Style x:Key="Overline" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
+        <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
     </Style>
 
@@ -80,9 +78,8 @@
     </Style>
 
     <Style x:Key="SectionHeader" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Font.Serif}" />
-        <Setter Property="FontSize" Value="19" />
-        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Margin" Value="0,0,0,12" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
@@ -99,11 +96,11 @@
     </Style>
 
     <Style x:Key="CardValue" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Font.Serif}" />
-        <Setter Property="Typography.NumeralStyle" Value="Lining" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+        <Setter Property="Typography.SlashedZero" Value="True" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
-        <Setter Property="FontSize" Value="32" />
-        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Margin" Value="0,6,0,2" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
@@ -116,6 +113,7 @@
 
     <Style x:Key="SummaryValue" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+        <Setter Property="Typography.SlashedZero" Value="True" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -270,6 +268,9 @@
     </Style>
 
     <Style x:Key="GridCellNumberBox" TargetType="TextBox" BasedOn="{StaticResource GridCellTextBox}">
+        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Typography.SlashedZero" Value="True" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
@@ -291,11 +292,13 @@
 
     <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
-        <Setter Property="HorizontalGridLinesBrush" Value="#E8E1D3" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="ColumnHeaderHeight" Value="40" />
+        <!-- WPF-UI sets RowStyle explicitly, which beats an implicit DataGridRow style, so point at ours: its default row draws a 3px selection mark that pushes the selected row (and the whole grid) 3px sideways. -->
+        <Setter Property="RowStyle" Value="{DynamicResource {x:Type DataGridRow}}" />
         <Setter Property="Background" Value="Transparent" />
         <Style.Resources>
             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent" />
@@ -304,13 +307,12 @@
     </Style>
 
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="#F3EDE1" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        <Setter Property="BorderBrush" Value="#CFC5B2" />
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Padding" Value="{StaticResource TableCellPadding}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -382,22 +384,17 @@
                             </primitives:SelectiveScrollingGrid.RowDefinitions>
                             <DataGridCellsPresenter Grid.Column="1" ItemsPanel="{TemplateBinding ItemsPanel}"
                                                     SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                            <!-- Selection bar is an overlay, so it never pushes the first cell out of line with its header. -->
+                            <!-- Selection bar is an overlay (same grid cell as the cells), so it never pushes the first cell out of line with its header. -->
                             <Rectangle x:Name="SelectionBar" Grid.Column="1" Width="3" Margin="0,6"
                                        HorizontalAlignment="Left" RadiusX="1.5" RadiusY="1.5"
                                        Fill="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed"
                                        IsHitTestVisible="False" />
-                            <DataGridDetailsPresenter Grid.Column="1" Grid.Row="1"
-                                                      primitives:SelectiveScrollingGrid.SelectiveScrollingOrientation="{Binding AreRowDetailsFrozen, ConverterParameter={x:Static SelectiveScrollingOrientation.Vertical}, Converter={x:Static DataGrid.RowDetailsScrollingConverter}, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                      Visibility="{TemplateBinding DetailsVisibility}" />
-                            <DataGridRowHeader Grid.RowSpan="2"
-                                               primitives:SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
-                                               Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                            <!-- No row header or row details: the app uses neither. -->
                         </primitives:SelectiveScrollingGrid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="RowBorder" Property="Background" Value="#F6F0E4" />
+                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="RowBorder" Property="Background" Value="{StaticResource SelectedRowBrush}" />
@@ -454,10 +451,20 @@
     <!-- Cell text: no extra margin, the cell padding already matches the header padding. -->
     <Style x:Key="RightAlignedCell" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+        <Setter Property="Typography.SlashedZero" Value="True" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Numbers in a table that are not amounts (dates, document numbers): the same figures as the amounts -->
+    <Style x:Key="MonoCell" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Typography.SlashedZero" Value="True" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <Style x:Key="CenteredCell" TargetType="TextBlock">
@@ -503,10 +510,9 @@
     <!-- ===== Sidebar ===== -->
     <Style x:Key="Nav.GroupHeader" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
+        <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{StaticResource SidebarMutedBrush}" />
-        <Setter Property="Margin" Value="12,12,0,4" />
+        <Setter Property="Margin" Value="18,12,0,4" />
     </Style>
 
     <Style x:Key="Nav.Item" TargetType="ListBoxItem">
@@ -533,7 +539,7 @@
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource SidebarActiveBrush}" />
                             <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                            <Setter Property="Foreground" Value="#FFFFFF" />
+                            <Setter Property="Foreground" Value="{StaticResource TotalTextBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -603,9 +609,10 @@
     </Style>
 
     <Style x:Key="ChipCount" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Font.Serif}" />
-        <Setter Property="Typography.NumeralStyle" Value="Lining" />
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+        <Setter Property="Typography.SlashedZero" Value="True" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Margin" Value="0,4,0,0" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
@@ -618,7 +625,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border CornerRadius="2.5" Background="#EADFCB" />
+                        <Border CornerRadius="2.5" Background="{DynamicResource SubtleFillColorSecondaryBrush}" />
                         <Border x:Name="PART_Track">
                             <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2.5"
                                     Background="{DynamicResource AccentFillColorDefaultBrush}" />

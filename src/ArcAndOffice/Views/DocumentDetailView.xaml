@@ -312,7 +312,7 @@
                             <TextBlock Style="{StaticResource SectionHeader}" Text="Record payment" />
                             <StackPanel Margin="0,0,0,10">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="Amount received" />
-                                <TextBox Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" HorizontalContentAlignment="Right" />
+                                <TextBox Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,10">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="Date received" />

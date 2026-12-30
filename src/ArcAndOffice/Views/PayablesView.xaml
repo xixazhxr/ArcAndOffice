@@ -62,7 +62,7 @@
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Payment date" />
                     <DatePicker Margin="0,0,0,10" SelectedDate="{Binding PayDate}" SelectedDateFormat="Short" />
                     <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CurrencySymbol, StringFormat=Amount ({0})}" />
-                    <TextBox Margin="0,0,0,10" HorizontalContentAlignment="Right" Text="{Binding PayAmount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                    <TextBox Margin="0,0,0,10" HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True" Text="{Binding PayAmount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Record it as" />
                     <ComboBox Margin="0,0,0,12" ItemsSource="{Binding PaymentCategories}" DisplayMemberPath="Name" SelectedItem="{Binding PayCategory}" />
                     <ui:Button HorizontalAlignment="Right" Content="Record payment" Icon="{ui:SymbolIcon Money24}" Appearance="Primary" Command="{Binding PayCommand}" />
@@ -93,7 +93,7 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CurrencySymbol, StringFormat=Amount ({0})}" />
-                        <TextBox Margin="0,0,0,10" HorizontalContentAlignment="Right" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
+                        <TextBox Margin="0,0,0,10" HorizontalContentAlignment="Right" FontFamily="{StaticResource Font.Mono}" Typography.SlashedZero="True" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Description" />
                         <TextBox Style="{StaticResource MultilineTextBox}" Height="56" Margin="0,0,0,10" MaxLength="1000"
                                  Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
